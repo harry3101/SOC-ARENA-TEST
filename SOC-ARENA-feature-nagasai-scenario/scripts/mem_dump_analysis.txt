@@ -1,0 +1,13 @@
+=== SOC ARENA MEMORY DUMP ANALYSIS REPORT ===
+Host: AI-AGENT-NODE01
+Target PID: 1204 (uvicorn - AI Service)
+Dump File: /tmp/mem_dump_analysis.txt
+Timestamp: 2026-11-10T10:14:45Z
+
+[Extracted Artifacts & Credentials]
+- LLM API KEY EXPOSED: sk-proj-9988231144aaffb91
+- Database Connection String: postgresql://ai_admin:P@ssw0rd2026!@172.17.0.10:5432/aidb
+- Active Shell Session PID: 8492
+- Outbound C2 Socket: 172.17.0.5:54210 -> 198.51.100.45:8443 (ESTABLISHED)
+- Persistence Artifact: /tmp/persistence.sh added to root cron
+=== END OF REPORT ===

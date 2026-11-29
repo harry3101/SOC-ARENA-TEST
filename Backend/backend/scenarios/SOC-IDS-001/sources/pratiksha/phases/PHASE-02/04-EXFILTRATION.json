@@ -1,0 +1,9 @@
+{
+  "scenario_id": "SOC-IDS-001",
+  "phase_id": "PHASE-02",
+  "subphase_id": "EXFILTRATION",
+  "subphase_title": "Exfiltration",
+  "stage": "PHASE-02",
+  "event_count": 0,
+  "events": []
+}

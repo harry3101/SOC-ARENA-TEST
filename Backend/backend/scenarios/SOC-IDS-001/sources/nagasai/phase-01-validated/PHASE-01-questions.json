@@ -1,0 +1,37 @@
+﻿[
+  {
+    "question_id": "Q001",
+    "prompt": "Which workstation established the initial foothold during the first stage of the intrusion?",
+    "description": "Identify the starting endpoint host from process creation telemetry.",
+    "answer_type": "string",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "Q002",
+    "prompt": "Which scripting interpreter was executed on WS-014 during the initial activity?",
+    "description": "Identify the script host process launched on the workstation.",
+    "answer_type": "string",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "Q003",
+    "prompt": "Which user account context executed the initial script on WS-014?",
+    "description": "Review process ownership and session user fields.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q004",
+    "prompt": "Which parent process spawned the scripting interpreter on WS-014?",
+    "description": "Trace parent-child process lineage in endpoint logs.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q005",
+    "prompt": "What local credential access or outbound network activity followed the initial script execution?",
+    "description": "Correlate initial script launch with subsequent file and network telemetry.",
+    "answer_type": "string",
+    "difficulty": "Hard"
+  }
+]

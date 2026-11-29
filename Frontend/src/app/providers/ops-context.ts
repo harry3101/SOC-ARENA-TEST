@@ -1,0 +1,39 @@
+import { createContext, useContext } from "react";
+
+import type {
+  OpsState,
+  ParticipantOverride,
+  PhaseRuntime,
+  PlannedPhase,
+} from "@/features/ops/types";
+
+export interface OpsContextValue {
+  state: OpsState;
+  activePhase: PlannedPhase;
+  globalLocked: boolean;
+  /** True when the last ops hydrate/mutation reached the backend API. */
+  backendSync: boolean;
+  startPhase: (phaseId: number) => void;
+  pausePhase: (phaseId: number) => void;
+  completePhase: (phaseId: number) => void;
+  resetPhases: () => void;
+  setGlobalLock: (locked: boolean) => void;
+  blockParticipant: (participantId: string) => void;
+  unblockParticipant: (participantId: string) => void;
+  setParticipantMeta: (
+    participantId: string,
+    meta: Partial<ParticipantOverride>,
+  ) => void;
+}
+
+export const OpsContext = createContext<OpsContextValue | null>(null);
+
+export function useOps(): OpsContextValue {
+  const value = useContext(OpsContext);
+  if (!value) {
+    throw new Error("useOps must be used inside <OpsStateProvider>.");
+  }
+  return value;
+}
+
+export type PhaseRuntimeMap = Record<number, PhaseRuntime>;

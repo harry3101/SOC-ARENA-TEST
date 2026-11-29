@@ -1,0 +1,10 @@
+﻿{
+  "Q001": [
+    "Check the process creation logs for unexpected command lines.",
+    "Look for parent-process anomalies associated with userinit or services."
+  ],
+  "Q002": [
+    "Inspect network connections for unusual destination ports.",
+    "Verify outbound IP traffic against known baseline lists."
+  ]
+}

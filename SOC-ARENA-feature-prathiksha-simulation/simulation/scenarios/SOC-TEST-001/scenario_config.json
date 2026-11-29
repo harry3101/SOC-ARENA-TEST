@@ -1,0 +1,77 @@
+{
+  "scenario_id": "SOC-TEST-001",
+  "phase_id": "PHASE-01",
+  "phase_name": "Suspicious PowerShell Execution",
+  "title": "Suspicious PowerShell Execution Investigation",
+  "version": "1.2",
+  "description": "Synthetic Windows endpoint telemetry scenario focusing on encoded PowerShell execution, outbound staging, and scheduled task persistence amidst normal user workstation activity on WS-014.",
+  "seed": 42,
+  "start_time": "2026-11-07T08:00:00Z",
+  "target_event_count": 20,
+  "hosts": [
+    {
+      "hostname": "WS-014",
+      "primary_user": "analyst-user",
+      "role": "workstation",
+      "ip_address": "192.168.1.14"
+    }
+  ],
+  "evidence_requirements": [
+    {
+      "id": "Q001_evidence",
+      "description": "PowerShell process creation on target host WS-014",
+      "match": {
+        "event_type": "process_creation",
+        "host": "WS-014",
+        "process_name": "powershell.exe"
+      }
+    },
+    {
+      "id": "Q002_evidence",
+      "description": "cmd.exe (PID 2200) launching powershell.exe (PID 4500)",
+      "match": {
+        "event_type": "process_creation",
+        "process_name": "powershell.exe",
+        "process_id": 4500,
+        "parent_process_name": "cmd.exe",
+        "parent_process_id": "2200"
+      }
+    },
+    {
+      "id": "staging_network_evidence",
+      "description": "Outbound network connection for payload staging",
+      "match": {
+        "event_type": "network_connection",
+        "process_name": "powershell.exe",
+        "destination_ip": "192.168.1.50"
+      }
+    },
+    {
+      "id": "payload_drop_evidence",
+      "description": "Payload file creation on disk",
+      "match": {
+        "event_type": "file_event",
+        "action": "create",
+        "file_path": "C:\\ProgramData\\update.ps1"
+      }
+    },
+    {
+      "id": "task_registration_evidence",
+      "description": "Scheduled task creation in Security log",
+      "match": {
+        "event_type": "scheduled_task",
+        "event_code": "4698",
+        "task_name": "\\SecurityCheck"
+      }
+    },
+    {
+      "id": "task_action_start_evidence",
+      "description": "Task Scheduler action-start event (Event 200)",
+      "match": {
+        "event_type": "scheduled_task",
+        "event_code": "200",
+        "task_name": "\\SecurityCheck"
+      }
+    }
+  ]
+}

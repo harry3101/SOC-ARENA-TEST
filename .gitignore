@@ -1,0 +1,34 @@
+# Secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+Frontend/dist/
+Frontend/.vite/
+
+# Generated / local runtime
+Backend/backend/output/
+SOC-ARENA-feature-prathiksha-simulation/simulation/output/
+*.log
+tmp/
+temp/
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Local tunnel config may contain secrets — keep yaml; never commit tokens
+**/ngrok.yml.bak

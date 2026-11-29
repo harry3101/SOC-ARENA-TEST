@@ -1,0 +1,37 @@
+﻿[
+  {
+    "question_id": "Q001",
+    "prompt": "What database server IP address was accessed from SRV-INT-01?",
+    "description": "Identify the target database host connected to from 10.20.2.10.",
+    "answer_type": "string",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "Q002",
+    "prompt": "Which database account authenticated to DB-SRV-01 from SRV-INT-01?",
+    "description": "Review database authentication telemetry on DB-SRV-01.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q003",
+    "prompt": "What protocol and destination port carried the database connection between SRV-INT-01 and DB-SRV-01?",
+    "description": "Check internal network telemetry between the two hosts.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q004",
+    "prompt": "What SQL statement was executed by the database account to export records on DB-SRV-01?",
+    "description": "Inspect database query logs for bulk export statements.",
+    "answer_type": "string",
+    "difficulty": "Hard"
+  },
+  {
+    "question_id": "Q005",
+    "prompt": "Where was the exported file written on DB-SRV-01, and what utility transferred it to SRV-INT-01?",
+    "description": "Correlate database file creation logs with remote file transfer events.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  }
+]

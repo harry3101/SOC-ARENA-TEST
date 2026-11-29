@@ -1,0 +1,16 @@
+[
+  {
+    "question_id": "Q001",
+    "prompt": "What is the hostname of the Windows endpoint where suspicious PowerShell execution occurred?",
+    "description": "Identify the affected machine by analyzing process creation events for PowerShell.",
+    "answer_type": "string",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "Q002",
+    "prompt": "Which parent process launched PowerShell, and what was its PID?",
+    "description": "Trace the execution chain backward to identify the process that spawned the suspicious PowerShell instance.",
+    "answer_type": "multi_field",
+    "difficulty": "Medium"
+  }
+]

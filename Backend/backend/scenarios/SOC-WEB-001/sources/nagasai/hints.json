@@ -1,0 +1,8 @@
+﻿{
+  "Q001": [
+    "Check HTTP POST access log entries under /vulnerabilities/."
+  ],
+  "Q002": [
+    "Look for system discovery binaries like whoami or id spawned by apache2."
+  ]
+}

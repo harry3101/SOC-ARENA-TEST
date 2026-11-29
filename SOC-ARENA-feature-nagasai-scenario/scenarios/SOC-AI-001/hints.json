@@ -1,0 +1,9 @@
+﻿{
+  "Q001": [
+    "Review meeting platform participant connection logs for external IP ranges.",
+    "Look for unauthenticated participants joining high-profile meetings."
+  ],
+  "Q002": [
+    "Inspect HTTP headers and client telemetry captured during the conference handshake."
+  ]
+}

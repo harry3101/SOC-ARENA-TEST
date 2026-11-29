@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Windows Task Scheduler XML Schema (Endpoint Telemetry Schema Subset)
+  Target Namespace: http://schemas.microsoft.com/windows/2004/02/mit/task
+  
+  Documentation & Scope:
+    This XSD models the core elements of the official Microsoft Task Scheduler v1.2/v2.0
+    XML schema (documented by Microsoft for Task Scheduler 2.0 on Windows Vista and later)
+    used for Windows Security Event ID 4698 TaskContent auditing.
+    
+    Validated Schema Elements:
+      - RegistrationInfo: Date, Author, Version, Description, URI, SecurityDescriptor, Source
+      - Triggers: TimeTrigger, Repetition, StartBoundary, EndBoundary, Interval, Duration
+      - Principals: Principal (UserId, LogonType, GroupId, DisplayName, RunLevel)
+      - Settings: AllowStartOnDemand, RestartOnFailure, MultipleInstancesPolicy, etc.
+      - Actions: Exec (Command, Arguments, WorkingDirectory), ShowMessage, ComHandler, SendEmail
+      
+    Compliance Notice:
+      This schema is maintained as a focused local XSD subset covering endpoint telemetry
+      and scheduled task auditing. In addition to local XSD validation via xmlschema,
+      the generated TaskContent XML has been verified on a live Windows environment using
+      the native Windows Task Scheduler COM API (Schedule.Service / ITaskDefinition.XmlText).
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://schemas.microsoft.com/windows/2004/02/mit/task"
+           xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"
+           elementFormDefault="qualified">
+
+  <!-- Root element: Task -->
+  <xs:element name="Task">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="RegistrationInfo" type="RegistrationInfoType" minOccurs="0"/>
+        <xs:element name="Triggers" type="TriggersType" minOccurs="0"/>
+        <xs:element name="Principals" type="PrincipalsType" minOccurs="0"/>
+        <xs:element name="Settings" type="SettingsType" minOccurs="0"/>
+        <xs:element name="Actions" type="ActionsType"/>
+      </xs:sequence>
+      <xs:attribute name="version" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <!-- RegistrationInfoType -->
+  <xs:complexType name="RegistrationInfoType">
+    <xs:all>
+      <xs:element name="Date" type="xs:dateTime" minOccurs="0"/>
+      <xs:element name="Author" type="xs:string" minOccurs="0"/>
+      <xs:element name="Version" type="xs:string" minOccurs="0"/>
+      <xs:element name="Description" type="xs:string" minOccurs="0"/>
+      <xs:element name="URI" type="xs:anyURI" minOccurs="0"/>
+      <xs:element name="SecurityDescriptor" type="xs:string" minOccurs="0"/>
+      <xs:element name="Source" type="xs:string" minOccurs="0"/>
+      <xs:element name="Documentation" type="xs:string" minOccurs="0"/>
+    </xs:all>
+  </xs:complexType>
+
+  <!-- TriggersType -->
+  <xs:complexType name="TriggersType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="TimeTrigger" type="TimeTriggerType"/>
+      <xs:element name="BootTrigger" type="xs:anyType"/>
+      <xs:element name="LogonTrigger" type="xs:anyType"/>
+      <xs:element name="IdleTrigger" type="xs:anyType"/>
+      <xs:element name="EventTrigger" type="xs:anyType"/>
+    </xs:choice>
+  </xs:complexType>
+
+  <!-- TimeTriggerType -->
+  <xs:complexType name="TimeTriggerType">
+    <xs:all>
+      <xs:element name="Enabled" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="StartBoundary" type="xs:dateTime" minOccurs="0"/>
+      <xs:element name="EndBoundary" type="xs:dateTime" minOccurs="0"/>
+      <xs:element name="Repetition" type="RepetitionType" minOccurs="0"/>
+      <xs:element name="ExecutionTimeLimit" type="xs:duration" minOccurs="0"/>
+    </xs:all>
+  </xs:complexType>
+
+  <!-- RepetitionType -->
+  <xs:complexType name="RepetitionType">
+    <xs:all>
+      <xs:element name="Interval" type="xs:duration"/>
+      <xs:element name="Duration" type="xs:duration" minOccurs="0"/>
+      <xs:element name="StopAtDurationEnd" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="ExecutionTimeLimit" type="xs:duration" minOccurs="0"/>
+    </xs:all>
+  </xs:complexType>
+
+  <!-- PrincipalsType -->
+  <xs:complexType name="PrincipalsType">
+    <xs:sequence>
+      <xs:element name="Principal" type="PrincipalType" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- PrincipalType -->
+  <xs:complexType name="PrincipalType">
+    <xs:all>
+      <xs:element name="UserId" type="xs:string" minOccurs="0"/>
+      <xs:element name="LogonType" type="LogonTypeEnum" minOccurs="0"/>
+      <xs:element name="GroupId" type="xs:string" minOccurs="0"/>
+      <xs:element name="DisplayName" type="xs:string" minOccurs="0"/>
+      <xs:element name="RunLevel" type="RunLevelEnum" minOccurs="0"/>
+    </xs:all>
+    <xs:attribute name="id" type="xs:ID" use="optional"/>
+  </xs:complexType>
+
+  <!-- LogonTypeEnum -->
+  <xs:simpleType name="LogonTypeEnum">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="InteractiveToken"/>
+      <xs:enumeration value="Password"/>
+      <xs:enumeration value="S4U"/>
+      <xs:enumeration value="InteractiveTokenOrPassword"/>
+      <xs:enumeration value="Group"/>
+      <xs:enumeration value="ServiceAccount"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- RunLevelEnum -->
+  <xs:simpleType name="RunLevelEnum">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="LeastPrivilege"/>
+      <xs:enumeration value="HighestAvailable"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- SettingsType -->
+  <xs:complexType name="SettingsType">
+    <xs:all>
+      <xs:element name="AllowStartOnDemand" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="RestartOnFailure" type="xs:anyType" minOccurs="0"/>
+      <xs:element name="MultipleInstancesPolicy" type="xs:string" minOccurs="0"/>
+      <xs:element name="DisallowStartIfOnBatteries" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="StopIfGoingOnBatteries" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="AllowHardTerminate" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="StartWhenAvailable" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="RunOnlyIfNetworkAvailable" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="IdleSettings" type="xs:anyType" minOccurs="0"/>
+      <xs:element name="Enabled" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="Hidden" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="RunOnlyIfIdle" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="WakeToRun" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="ExecutionTimeLimit" type="xs:duration" minOccurs="0"/>
+      <xs:element name="Priority" type="xs:int" minOccurs="0"/>
+    </xs:all>
+  </xs:complexType>
+
+  <!-- ActionsType -->
+  <xs:complexType name="ActionsType">
+    <xs:choice maxOccurs="unbounded">
+      <xs:element name="Exec" type="ExecType"/>
+      <xs:element name="ShowMessage" type="xs:anyType"/>
+      <xs:element name="ComHandler" type="xs:anyType"/>
+      <xs:element name="SendEmail" type="xs:anyType"/>
+    </xs:choice>
+    <xs:attribute name="Context" type="xs:string" use="optional"/>
+  </xs:complexType>
+
+  <!-- ExecType -->
+  <xs:complexType name="ExecType">
+    <xs:all>
+      <xs:element name="Command" type="xs:string"/>
+      <xs:element name="Arguments" type="xs:string" minOccurs="0"/>
+      <xs:element name="WorkingDirectory" type="xs:string" minOccurs="0"/>
+    </xs:all>
+  </xs:complexType>
+
+</xs:schema>

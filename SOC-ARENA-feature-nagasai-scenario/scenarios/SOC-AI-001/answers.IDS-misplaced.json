@@ -1,0 +1,382 @@
+﻿{
+  "scenario_id": "SOC-IDS-001",
+  "title": "5-Phase Cyber Kill Chain: IDS Compromise & Lateral Pivot",
+  "execution_mode": "STRICT_SEQUENTIAL_KILL_CHAIN",
+  "evaluation_schema_version": "1.0",
+  "scoring": {
+    "total_points": 100,
+    "points_per_phase": 20,
+    "passing_score": 70,
+    "phase_gate_required": true
+  },
+  "phases": [
+    {
+      "phase_id": "PHASE-01",
+      "phase": 1,
+      "storyline_stage": "Initial PowerShell Foothold",
+      "kill_chain_mapping": "Exploitation",
+      "exit_gate": "PHASE_01_CONFIRMED",
+      "points": 20,
+      "question_prompt": "Identify the unauthorized PowerShell execution telemetry that established the initial workstation foothold.",
+      "expected_answer_summary": "An unauthorized PowerShell script (powershell.exe spawned via cmd.exe) executed on workstation WS-014 (10.20.1.14) under user 'unit', followed by internal DNS discovery via 10.20.1.1 and reconnaissance probing toward the IDS sensor at 10.20.1.50.",
+      "key_evidence": {
+        "time_window": [
+          "2026-11-18T09:10:00Z",
+          "2026-11-18T09:13:19Z"
+        ],
+        "hosts": [
+          "WS-014"
+        ],
+        "source_ips": [
+          "10.20.1.14"
+        ],
+        "destination_ips": [
+          "10.20.1.1",
+          "10.20.1.50"
+        ],
+        "users": [
+          "unit",
+          "unit_ops",
+          "analyst-user"
+        ],
+        "processes_or_tools": [
+          "powershell.exe",
+          "cmd.exe"
+        ],
+        "active_subphases": [
+          "INITIAL_ACCESS",
+          "RECON",
+          "EXECUTION"
+        ],
+        "key_event_ids": [
+          "EVT-0101",
+          "EVT-0102",
+          "EVT-0103",
+          "EVT-0104",
+          "EVT-0110",
+          "EVT-0117"
+        ]
+      },
+      "evaluation_criteria": {
+        "required_concepts": [
+          "WS-014",
+          "10.20.1.14",
+          "powershell.exe",
+          "unit"
+        ],
+        "accepted_indicators": [
+          "WS-014",
+          "10.20.1.14",
+          "10.20.1.1",
+          "10.20.1.50",
+          "powershell.exe",
+          "cmd.exe",
+          "EVT-0101",
+          "EVT-0117"
+        ],
+        "minimum_indicators_matched": 3
+      }
+    },
+    {
+      "phase_id": "PHASE-02",
+      "phase": 2,
+      "storyline_stage": "Direct Access & Compromise of IDS",
+      "kill_chain_mapping": "Defense Evasion",
+      "exit_gate": "PHASE_02_CONFIRMED",
+      "points": 20,
+      "question_prompt": "Trace how the attacker accessed the Intrusion Detection System (IDS) from the initial foothold and disabled detection rules.",
+      "expected_answer_summary": "The attacker initiated an outbound SSH connection (TCP/22) from WS-014 (10.20.1.14) to IDS-SENSOR-01 (10.20.1.50), enumerated IDS directories as ids_admin, escalated/operated as root, and suppressed Suricata detection rules by modifying /etc/suricata/threshold.config.",
+      "key_evidence": {
+        "time_window": [
+          "2026-11-18T09:13:20Z",
+          "2026-11-18T09:19:59Z"
+        ],
+        "hosts": [
+          "WS-014",
+          "IDS-SENSOR-01"
+        ],
+        "source_ips": [
+          "10.20.1.14"
+        ],
+        "destination_ips": [
+          "10.20.1.50"
+        ],
+        "destination_ports": [
+          22
+        ],
+        "users": [
+          "unit",
+          "analyst-user",
+          "ids_admin",
+          "root"
+        ],
+        "artifacts_or_configs": [
+          "/etc/suricata/threshold.config",
+          "suricata"
+        ],
+        "active_subphases": [
+          "INITIAL_ACCESS",
+          "RECON",
+          "EXECUTION"
+        ],
+        "key_event_ids": [
+          "EVT-1001",
+          "EVT-1002",
+          "EVT-1015",
+          "EVT-1016",
+          "EVT-1017",
+          "EVT-1018",
+          "EVT-1019",
+          "EVT-1020"
+        ]
+      },
+      "evaluation_criteria": {
+        "required_concepts": [
+          "IDS-SENSOR-01",
+          "10.20.1.50",
+          "SSH",
+          "suricata"
+        ],
+        "accepted_indicators": [
+          "WS-014",
+          "IDS-SENSOR-01",
+          "10.20.1.14",
+          "10.20.1.50",
+          "ids_admin",
+          "root",
+          "suricata",
+          "threshold.config",
+          "EVT-1001",
+          "EVT-1015"
+        ],
+        "minimum_indicators_matched": 3
+      }
+    },
+    {
+      "phase_id": "PHASE-03",
+      "phase": 3,
+      "storyline_stage": "Internal Server Compromise",
+      "kill_chain_mapping": "Lateral Movement",
+      "exit_gate": "PHASE_03_CONFIRMED",
+      "points": 20,
+      "question_prompt": "Correlate anomalous remote authentication and privilege changes originating from the compromised IDS to an internal server.",
+      "expected_answer_summary": "From the compromised IDS-SENSOR-01 (10.20.1.50), the attacker pivoted via SSH public-key authentication as srv_admin to internal server SRV-INT-01 (10.20.2.10), modified local privilege/group memberships (usermod), and performed database discovery (which psql and probing 10.20.2.20:5432).",
+      "key_evidence": {
+        "time_window": [
+          "2026-11-18T09:20:00Z",
+          "2026-11-18T09:24:44Z"
+        ],
+        "hosts": [
+          "IDS-SENSOR-01",
+          "SRV-INT-01"
+        ],
+        "source_ips": [
+          "10.20.1.50",
+          "10.20.2.10"
+        ],
+        "destination_ips": [
+          "10.20.2.10",
+          "10.20.2.20"
+        ],
+        "destination_ports": [
+          22,
+          5432
+        ],
+        "users": [
+          "ids_admin",
+          "srv_admin",
+          "root"
+        ],
+        "commands_or_tools": [
+          "ssh",
+          "usermod",
+          "which psql"
+        ],
+        "active_subphases": [
+          "INITIAL_ACCESS",
+          "RECON",
+          "EXECUTION"
+        ],
+        "key_event_ids": [
+          "EVT-2001",
+          "EVT-2014",
+          "EVT-2019",
+          "EVT-2020"
+        ]
+      },
+      "evaluation_criteria": {
+        "required_concepts": [
+          "SRV-INT-01",
+          "10.20.2.10",
+          "srv_admin",
+          "usermod"
+        ],
+        "accepted_indicators": [
+          "IDS-SENSOR-01",
+          "SRV-INT-01",
+          "10.20.1.50",
+          "10.20.2.10",
+          "10.20.2.20",
+          "srv_admin",
+          "usermod",
+          "which psql",
+          "5432",
+          "EVT-2001",
+          "EVT-2014",
+          "EVT-2019",
+          "EVT-2020"
+        ],
+        "minimum_indicators_matched": 3
+      }
+    },
+    {
+      "phase_id": "PHASE-04",
+      "phase": 4,
+      "storyline_stage": "Application & Database Server Compromise",
+      "kill_chain_mapping": "Collection",
+      "exit_gate": "PHASE_04_CONFIRMED",
+      "points": 20,
+      "question_prompt": "Identify abnormal service-account queries and bulk data access across the application and database servers.",
+      "expected_answer_summary": "The attacker connected from SRV-INT-01 (10.20.2.10) to PostgreSQL on DB-SRV-01 (10.20.2.20:5432) using service account db_backup_svc, enumerated database tables, and executed a bulk export query dumping customer records to /tmp/customer_export.csv.",
+      "key_evidence": {
+        "time_window": [
+          "2026-11-18T09:24:45Z",
+          "2026-11-18T09:29:44Z"
+        ],
+        "hosts": [
+          "SRV-INT-01",
+          "DB-SRV-01"
+        ],
+        "source_ips": [
+          "10.20.2.10"
+        ],
+        "destination_ips": [
+          "10.20.2.20"
+        ],
+        "destination_ports": [
+          5432
+        ],
+        "users": [
+          "srv_admin",
+          "db_backup_svc",
+          "postgres"
+        ],
+        "artifacts_or_queries": [
+          "psql",
+          "COPY customers TO '/tmp/customer_export.csv' CSV HEADER;",
+          "/tmp/customer_export.csv"
+        ],
+        "active_subphases": [
+          "INITIAL_ACCESS",
+          "RECON",
+          "EXECUTION"
+        ],
+        "key_event_ids": [
+          "EVT-3001",
+          "EVT-3005",
+          "EVT-3010",
+          "EVT-3011",
+          "EVT-3012",
+          "EVT-3013",
+          "EVT-3014",
+          "EVT-3015"
+        ]
+      },
+      "evaluation_criteria": {
+        "required_concepts": [
+          "DB-SRV-01",
+          "db_backup_svc",
+          "customer_export.csv",
+          "COPY"
+        ],
+        "accepted_indicators": [
+          "DB-SRV-01",
+          "SRV-INT-01",
+          "10.20.2.10",
+          "10.20.2.20",
+          "5432",
+          "db_backup_svc",
+          "postgres",
+          "psql",
+          "customer_export.csv",
+          "EVT-3001",
+          "EVT-3010"
+        ],
+        "minimum_indicators_matched": 3
+      }
+    },
+    {
+      "phase_id": "PHASE-05",
+      "phase": 5,
+      "storyline_stage": "Data Exfiltration Attempt",
+      "kill_chain_mapping": "Actions on Objectives",
+      "exit_gate": "PHASE_05_CONFIRMED",
+      "points": 20,
+      "question_prompt": "Detect local archive staging and unauthorized outbound transfers confirming the data exfiltration attempt.",
+      "expected_answer_summary": "On SRV-INT-01 (10.20.2.10), srv_admin performed pre-exfiltration checks and DNS lookup via 10.20.1.1, compressed staged data into /tmp/internal_audit_export.tar.gz using tar, and exfiltrated the archive over outbound HTTPS (TCP/443) to external IP 203.0.113.80.",
+      "key_evidence": {
+        "time_window": [
+          "2026-11-18T09:29:45Z",
+          "2026-11-18T09:35:00Z"
+        ],
+        "hosts": [
+          "SRV-INT-01"
+        ],
+        "source_ips": [
+          "10.20.2.10"
+        ],
+        "destination_ips": [
+          "10.20.1.1",
+          "203.0.113.80"
+        ],
+        "destination_ports": [
+          53,
+          443
+        ],
+        "users": [
+          "srv_admin"
+        ],
+        "artifacts_or_tools": [
+          "/tmp/internal_audit_export.tar.gz",
+          "tar",
+          "curl"
+        ],
+        "active_subphases": [
+          "RECON",
+          "EXECUTION",
+          "EXFILTRATION"
+        ],
+        "key_event_ids": [
+          "EVT-4001",
+          "EVT-4004",
+          "EVT-4017",
+          "EVT-4018"
+        ]
+      },
+      "evaluation_criteria": {
+        "required_concepts": [
+          "SRV-INT-01",
+          "internal_audit_export.tar.gz",
+          "203.0.113.80",
+          "443"
+        ],
+        "accepted_indicators": [
+          "SRV-INT-01",
+          "10.20.2.10",
+          "10.20.1.1",
+          "203.0.113.80",
+          "443",
+          "srv_admin",
+          "tar",
+          "curl",
+          "internal_audit_export.tar.gz",
+          "EVT-4001",
+          "EVT-4004",
+          "EVT-4017",
+          "EVT-4018"
+        ],
+        "minimum_indicators_matched": 3
+      }
+    }
+  ]
+}

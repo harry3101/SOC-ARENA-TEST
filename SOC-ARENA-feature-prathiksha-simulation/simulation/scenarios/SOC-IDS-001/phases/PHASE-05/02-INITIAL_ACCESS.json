@@ -1,0 +1,9 @@
+{
+  "scenario_id": "SOC-IDS-001",
+  "phase_id": "PHASE-05",
+  "subphase_id": "INITIAL_ACCESS",
+  "subphase_title": "Initial Access",
+  "stage": "PHASE-05",
+  "event_count": 0,
+  "events": []
+}

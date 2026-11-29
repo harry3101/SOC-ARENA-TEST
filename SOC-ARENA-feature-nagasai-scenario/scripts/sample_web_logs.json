@@ -1,0 +1,20 @@
+﻿[
+  {
+    "event_type": "web_access",
+    "timestamp": "2026-11-09T15:39:54Z",
+    "src_ip": "172.17.0.1",
+    "method": "POST",
+    "uri_path": "/vulnerabilities/exec/",
+    "http_status": 200,
+    "user_agent": "Mozilla/5.0"
+  },
+  {
+    "event_id": 4688,
+    "event_type": "process_creation",
+    "host": "WEB-SERVER-01",
+    "user": "www-data",
+    "process_name": "whoami",
+    "parent_process_name": "apache2",
+    "command_line": "/usr/bin/whoami"
+  }
+]

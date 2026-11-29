@@ -1,0 +1,11 @@
+version: "2"
+# Start with:
+#   ngrok start --all --config %LOCALAPPDATA%\ngrok\ngrok.yml,ngrok.yml
+#
+# Free ngrok accounts share one public domain, so only Arena is tunneled.
+# Arena Vite proxies /api → backend. Ops stays on http://localhost:3001 for the host.
+
+tunnels:
+  arena:
+    proto: http
+    addr: 3000

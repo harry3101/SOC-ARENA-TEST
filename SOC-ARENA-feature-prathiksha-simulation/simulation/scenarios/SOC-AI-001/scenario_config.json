@@ -1,0 +1,38 @@
+{
+  "scenario_id": "SOC-AI-001",
+  "phase_id": "PHASE-01",
+  "phase_name": "AI Meeting Bot and Deepfake Avatar Detection",
+  "title": "AI-Driven Attack Detection in Meetings",
+  "version": "1.0",
+  "description": "Synthetic telemetry for an enterprise video conferencing and AI meeting assistant node (AI-AGENT-NODE01) covering executive participant authentication, external guest joins, third-party transcription bot handshake, synthetic virtual-camera media stream metrics, and transcript relay telemetry.",
+  "seed": 42,
+  "start_time": "2026-11-10T10:00:00Z",
+  "target_event_count": 18,
+  "hosts": [
+    {
+      "hostname": "AI-AGENT-NODE01",
+      "primary_user": "ai_service",
+      "role": "ai_meeting_gateway",
+      "ip_address": "172.17.0.5"
+    }
+  ],
+  "baseline_processes": [
+    {
+      "pid": 1,
+      "process_name": "systemd",
+      "host": "AI-AGENT-NODE01",
+      "description": "Linux init system daemon (boot-time service manager)"
+    }
+  ],
+  "evidence_requirements": [
+    {
+      "id": "Q001_Q002_meeting_bot_handshake",
+      "description": "External AI meeting bot connection telemetry with src_ip and user_agent",
+      "match": {
+        "event_type": "participant_stream_event",
+        "src_ip": "203.0.113.45",
+        "user_agent": "CustomAI-Bot/2.1 (Transcription Service)"
+      }
+    }
+  ]
+}

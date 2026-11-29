@@ -1,0 +1,78 @@
+﻿{
+  "scenario_id": "SOC-IDS-001",
+  "title": "5-Phase Cyber Kill Chain: IDS Compromise & Lateral Pivot",
+  "category": "IDS & Network Intrusion",
+  "execution_mode": "STRICT_SEQUENTIAL_KILL_CHAIN",
+  "difficulty_profile": "EASY_TO_MEDIUM_ONLY",
+  "attacker_profile": {
+    "alias": "threat_actor_01",
+    "initial_vector": "PowerShell Scripting Automation"
+  },
+  "initial_state": {
+    "completed_phase": 1,
+    "completed_context": "Initial PowerShell scripting automation and foothold established",
+    "active_phase": 2
+  },
+  "phases": [
+    {
+      "phase_id": "PHASE-01",
+      "phase": 1,
+      "difficulty": "easy",
+      "status": "COMPLETED",
+      "storyline_stage": "Initial PowerShell Foothold",
+      "kill_chain_mapping": "Exploitation",
+      "requires_phase_confirmed": null,
+      "question_prompt": "Identify the unauthorized PowerShell execution telemetry that established the initial workstation foothold.",
+      "expected_verification": "<conceptual_placeholder>",
+      "exit_gate": "PHASE_01_CONFIRMED"
+    },
+    {
+      "phase_id": "PHASE-02",
+      "phase": 2,
+      "difficulty": "medium",
+      "status": "ACTIVE",
+      "storyline_stage": "Direct Access & Compromise of IDS",
+      "kill_chain_mapping": "Defense Evasion",
+      "requires_phase_confirmed": "PHASE-01",
+      "question_prompt": "Trace how the attacker accessed the Intrusion Detection System (IDS) from the initial foothold and disabled detection rules.",
+      "expected_verification": "<conceptual_placeholder>",
+      "exit_gate": "PHASE_02_CONFIRMED"
+    },
+    {
+      "phase_id": "PHASE-03",
+      "phase": 3,
+      "difficulty": "medium",
+      "status": "LOCKED",
+      "storyline_stage": "Internal Server Compromise",
+      "kill_chain_mapping": "Lateral Movement",
+      "requires_phase_confirmed": "PHASE-02",
+      "question_prompt": "Correlate anomalous remote authentication and privilege changes originating from the compromised IDS to an internal server.",
+      "expected_verification": "<conceptual_placeholder>",
+      "exit_gate": "PHASE_03_CONFIRMED"
+    },
+    {
+      "phase_id": "PHASE-04",
+      "phase": 4,
+      "difficulty": "medium",
+      "status": "LOCKED",
+      "storyline_stage": "Application & Database Server Compromise",
+      "kill_chain_mapping": "Collection",
+      "requires_phase_confirmed": "PHASE-03",
+      "question_prompt": "Identify abnormal service-account queries and bulk data access across the application and database servers.",
+      "expected_verification": "<conceptual_placeholder>",
+      "exit_gate": "PHASE_04_CONFIRMED"
+    },
+    {
+      "phase_id": "PHASE-05",
+      "phase": 5,
+      "difficulty": "medium",
+      "status": "LOCKED",
+      "storyline_stage": "Data Exfiltration Attempt",
+      "kill_chain_mapping": "Actions on Objectives",
+      "requires_phase_confirmed": "PHASE-04",
+      "question_prompt": "Detect local archive staging and unauthorized outbound transfers confirming the data exfiltration attempt.",
+      "expected_verification": "<conceptual_placeholder>",
+      "exit_gate": "PHASE_05_CONFIRMED"
+    }
+  ]
+}

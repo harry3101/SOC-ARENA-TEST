@@ -1,0 +1,16 @@
+﻿[
+  {
+    "question_id": "Q001",
+    "prompt": "What URI path was targeted during the command injection attack?",
+    "description": "Identify the web application endpoint receiving malicious POST requests.",
+    "answer_type": "string",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "Q002",
+    "prompt": "What system command was appended to the input parameter by the attacker?",
+    "description": "Extract the executed OS binary from the process telemetry.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  }
+]

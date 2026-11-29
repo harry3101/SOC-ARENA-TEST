@@ -1,0 +1,72 @@
+import { apiGet, apiPost, apiPut } from "@/services/apiClient";
+import type { OpsState } from "@/features/ops/types";
+
+export type OpsPhaseAction = "start" | "pause" | "resume" | "complete";
+
+function asOpsState(payload: unknown): OpsState {
+  return payload as OpsState;
+}
+
+export async function fetchOpsState(scenarioId: string): Promise<OpsState> {
+  const query = new URLSearchParams({ scenario_id: scenarioId });
+  const payload = await apiGet<unknown>(`/api/ops/state?${query.toString()}`, {
+    force: true,
+    ttlMs: 0,
+  });
+  return asOpsState(payload);
+}
+
+export async function setOpsGlobalLock(
+  scenarioId: string,
+  locked: boolean,
+): Promise<OpsState> {
+  const payload = await apiPost<unknown>("/api/ops/lock", {
+    scenario_id: scenarioId,
+    locked,
+  });
+  return asOpsState(payload);
+}
+
+export async function applyOpsPhaseAction(
+  scenarioId: string,
+  phaseId: number,
+  action: OpsPhaseAction,
+): Promise<OpsState> {
+  const payload = await apiPost<unknown>("/api/ops/phase", {
+    scenario_id: scenarioId,
+    phase_id: phaseId,
+    action,
+  });
+  return asOpsState(payload);
+}
+
+export async function resetOpsState(scenarioId: string): Promise<OpsState> {
+  const payload = await apiPost<unknown>("/api/ops/reset", {
+    scenario_id: scenarioId,
+  });
+  return asOpsState(payload);
+}
+
+export async function setOpsParticipantBlock(
+  scenarioId: string,
+  participantId: string,
+  blocked: boolean,
+): Promise<OpsState> {
+  const payload = await apiPost<unknown>("/api/ops/block", {
+    scenario_id: scenarioId,
+    participant_id: participantId,
+    blocked,
+  });
+  return asOpsState(payload);
+}
+
+export async function putOpsState(
+  scenarioId: string,
+  state: OpsState,
+): Promise<OpsState> {
+  const payload = await apiPut<unknown>("/api/ops/state", {
+    scenario_id: scenarioId,
+    state,
+  });
+  return asOpsState(payload);
+}

@@ -1,0 +1,37 @@
+﻿[
+  {
+    "question_id": "Q001",
+    "prompt": "On which host was the exported customer data archived and staged prior to exfiltration?",
+    "description": "Identify the host where collected data was staged prior to egress.",
+    "answer_type": "string",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "Q002",
+    "prompt": "What full tar command and archive file path were used to compress the exported customer data on SRV-INT-01?",
+    "description": "Identify local archive or staging activity preceding transfer.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q003",
+    "prompt": "Which process or utility was executed on SRV-INT-01 to upload the staged archive externally?",
+    "description": "Identify the process or utility involved in staging or sending data.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q004",
+    "prompt": "What external destination IP address, port, and upload URL were targeted during the outbound transfer?",
+    "description": "Identify the outbound connection tied to the exfiltration attempt.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q005",
+    "prompt": "How do the file creation and process termination logs confirm the full archive was exfiltrated, including the exact byte count sent?",
+    "description": "Correlate local staging artifacts with outbound network transfers to confirm exfiltration.",
+    "answer_type": "string",
+    "difficulty": "Hard"
+  }
+]

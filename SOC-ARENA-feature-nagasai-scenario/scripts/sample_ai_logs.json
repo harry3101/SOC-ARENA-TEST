@@ -1,0 +1,21 @@
+﻿[
+  {
+    "event_type": "participant_stream_event",
+    "timestamp": "2026-11-09T16:00:00Z",
+    "src_ip": "203.0.113.45",
+    "user_agent": "CustomAI-Bot/2.1 (Transcription Service)"
+  },
+  {
+    "event_type": "tool_execution",
+    "timestamp": "2026-11-09T16:01:00Z",
+    "tool_name": "DatabaseSearch",
+    "target_table": "users"
+  },
+  {
+    "event_type": "outbound_exfiltration",
+    "timestamp": "2026-11-09T16:02:00Z",
+    "destination_domain": "malicious-exfil.com"
+  }
+]
+
+

@@ -1,0 +1,69 @@
+﻿{
+  "simulation_id": "soc_storyline_kc_resume_02",
+  "title": "5-Phase Cyber Kill Chain Simulation (Resuming from Phase 2)",
+  "execution_mode": "STRICT_SEQUENTIAL_KILL_CHAIN",
+  "difficulty_profile": "EASY_TO_MEDIUM_ONLY",
+  "attacker_alias": "Sumit",
+  "initial_state": {
+    "completed_phase": 1,
+    "completed_context": "Initial PowerShell scripting automation and foothold established",
+    "active_phase": 2
+  },
+  "phases": [
+    {
+      "phase": 1,
+      "difficulty": "easy",
+      "status": "COMPLETED",
+      "storyline_stage": "Initial PowerShell Exploitation & Foothold",
+      "kill_chain_mapping": "Exploitation",
+      "requires_phase_confirmed": null,
+      "question_prompt": "Verify the initial PowerShell script execution telemetry that established the starting foothold.",
+      "expected_verification": "<conceptual_placeholder>",
+      "exit_gate": "PHASE_1_CONFIRMED"
+    },
+    {
+      "phase": 2,
+      "difficulty": "medium",
+      "status": "ACTIVE",
+      "storyline_stage": "Direct Access & Compromise of IDS",
+      "kill_chain_mapping": "Installation & Defense Evasion",
+      "requires_phase_confirmed": 1,
+      "question_prompt": "Using the initial foothold, trace how the attacker directly accessed the Intrusion Detection System (IDS), modified configurations, or disabled alert rules.",
+      "expected_verification": "<conceptual_placeholder>",
+      "exit_gate": "PHASE_2_CONFIRMED"
+    },
+    {
+      "phase": 3,
+      "difficulty": "medium",
+      "status": "LOCKED",
+      "storyline_stage": "Internal Server Compromise",
+      "kill_chain_mapping": "Lateral Movement",
+      "requires_phase_confirmed": 2,
+      "question_prompt": "Correlate remote access activity and privilege changes originating from the compromised IDS into the internal server tier.",
+      "expected_verification": "<conceptual_placeholder>",
+      "exit_gate": "PHASE_3_CONFIRMED"
+    },
+    {
+      "phase": 4,
+      "difficulty": "medium",
+      "status": "LOCKED",
+      "storyline_stage": "Application & Database Server Compromise",
+      "kill_chain_mapping": "Collection & Credential Abuse",
+      "requires_phase_confirmed": 3,
+      "question_prompt": "Analyze anomalous web requests, elevated database queries, and bulk data access as the attacker pivots across the application and database servers.",
+      "expected_verification": "<conceptual_placeholder>",
+      "exit_gate": "PHASE_4_CONFIRMED"
+    },
+    {
+      "phase": 5,
+      "difficulty": "medium",
+      "status": "LOCKED",
+      "storyline_stage": "Data Exfiltration Attempt",
+      "kill_chain_mapping": "Actions on Objectives",
+      "requires_phase_confirmed": 4,
+      "question_prompt": "Identify archive staging and unusual outbound network transfers to confirm the final data exfiltration attempt.",
+      "expected_verification": "<conceptual_placeholder>",
+      "exit_gate": "PHASE_5_CONFIRMED"
+    }
+  ]
+}

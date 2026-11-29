@@ -1,0 +1,37 @@
+﻿[
+  {
+    "question_id": "Q001",
+    "prompt": "What is the destination IP address of the IDS sensor accessed via SSH from WS-014?",
+    "description": "Inspect outbound port 22 network connection logs from the initial workstation.",
+    "answer_type": "string",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "Q002",
+    "prompt": "What username was used to authenticate to IDS-SENSOR-01 via SSH?",
+    "description": "Analyze SSH authentication telemetry on the IDS sensor.",
+    "answer_type": "string",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "Q003",
+    "prompt": "What command line was executed on IDS-SENSOR-01 to locate the alert rule before modifying it?",
+    "description": "Review process creation logs on IDS-SENSOR-01 for rule inspection commands.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q004",
+    "prompt": "Which threshold configuration file on IDS-SENSOR-01 was modified to suppress detection alerts?",
+    "description": "Examine file modification events on the sensor for alert suppression changes.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q005",
+    "prompt": "What command was executed to reload the IDS ruleset without restarting the entire daemon?",
+    "description": "Trace service and rule reload commands executed on IDS-SENSOR-01.",
+    "answer_type": "string",
+    "difficulty": "Hard"
+  }
+]

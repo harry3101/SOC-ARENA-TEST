@@ -1,0 +1,460 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans:
+    "Inter", "SF Pro Display", "Segoe UI", system-ui, -apple-system,
+    BlinkMacSystemFont, sans-serif;
+  --font-mono:
+    "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+
+  --color-arena-bg: #05080e;
+  --color-arena-panel: #0a1019;
+  --color-arena-panel-2: #0d1521;
+  --color-arena-panel-3: #111b29;
+  --color-arena-border: #1b293b;
+  --color-arena-border-soft: #142031;
+  --color-arena-text: #e7eef9;
+  --color-arena-muted: #8ba0b8;
+  --color-arena-dim: #5f748c;
+  --color-arena-accent: #2dd4bf;
+  --color-arena-accent-strong: #14b8a6;
+  --color-arena-blue: #60a5fa;
+  --color-arena-amber: #fbbf24;
+  --color-arena-red: #f87171;
+  --color-arena-green: #4ade80;
+  --color-arena-violet: #a78bfa;
+
+  /* Tactical console palette used by /arena and /ops-command. */
+  --color-soc-bg: #060b14;
+  --color-soc-panel: #0d1422;
+  --color-soc-panel-2: #0a111c;
+  --color-soc-panel-3: #111c2e;
+  --color-soc-border: #1e293b;
+  --color-soc-border-soft: #162235;
+  --color-soc-text: #e2e8f0;
+  --color-soc-muted: #94a3b8;
+  --color-soc-dim: #64748b;
+  --color-soc-emerald: #10b981;
+  --color-soc-cyan: #06b6d4;
+  --color-soc-amber: #f59e0b;
+  --color-soc-red: #ef4444;
+  --color-soc-violet: #8b5cf6;
+}
+
+:root {
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 600px at 15% -10%, rgb(45 212 191 / 0.07), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgb(96 165 250 / 0.06), transparent 55%),
+    var(--color-arena-bg);
+  color: var(--color-arena-text);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: rgb(45 212 191 / 0.28);
+  color: white;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #24374d transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #24374d;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+@layer components {
+  .panel {
+    @apply rounded-xl border border-arena-border bg-arena-panel/90 shadow-[0_16px_50px_-24px_rgba(0,0,0,0.9)];
+  }
+
+  .panel-subtle {
+    @apply rounded-lg border border-arena-border-soft bg-arena-panel-2/70;
+  }
+
+  .field {
+    @apply h-9 w-full rounded-lg border border-arena-border bg-[#070d16] px-3 text-sm text-arena-text outline-none transition placeholder:text-arena-dim focus:border-arena-accent/60 focus:ring-2 focus:ring-arena-accent/15 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .field-select {
+    @apply h-9 w-full appearance-none rounded-lg border border-arena-border bg-[#070d16] px-3 pr-8 text-sm text-arena-text outline-none transition placeholder:text-arena-dim focus:border-arena-accent/60 focus:ring-2 focus:ring-arena-accent/15 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-transparent px-3.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent/40 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-arena-accent px-3.5 text-sm font-medium text-[#03110f] transition hover:bg-[#5eead4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent/40 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-arena-border bg-arena-panel-2 px-3.5 text-sm font-medium text-arena-text transition hover:border-arena-dim/60 hover:bg-arena-panel-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent/40 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-transparent px-3.5 text-sm font-medium text-arena-muted transition hover:bg-white/5 hover:text-arena-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent/40 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-arena-red/30 bg-arena-red/10 px-3.5 text-sm font-medium text-arena-red transition hover:bg-arena-red/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent/40 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide;
+  }
+
+  .table-header {
+    @apply bg-arena-panel-2/80 text-[11px] font-semibold uppercase tracking-[0.12em] text-arena-muted;
+  }
+
+  .table-row {
+    @apply border-b border-arena-border-soft/80 transition-colors hover:bg-white/[0.025];
+  }
+
+  .soc-panel {
+    @apply rounded-xl border border-soc-border bg-soc-panel/95 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.95)];
+  }
+
+  .soc-inset {
+    @apply rounded-lg border border-soc-border-soft bg-soc-bg/75;
+  }
+
+  .soc-field {
+    @apply h-9 w-full rounded-lg border border-soc-border bg-soc-bg px-3 text-sm text-soc-text outline-none transition placeholder:text-soc-dim focus:border-soc-cyan/70 focus:ring-2 focus:ring-soc-cyan/15 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .soc-select {
+    @apply h-9 w-full appearance-none rounded-lg border border-soc-border bg-soc-bg px-3 text-sm text-soc-text outline-none transition focus:border-soc-cyan/70 focus:ring-2 focus:ring-soc-cyan/15 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.skeleton {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+  background: linear-gradient(90deg, #101a27, #182638, #101a27);
+  background-size: 200% 100%;
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.drawer-enter {
+  animation: drawer-in 180ms ease-out;
+}
+
+@keyframes attacker-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.14);
+    filter: brightness(1.25);
+  }
+}
+
+.attacker-emoji-active {
+  display: inline-block;
+  animation: attacker-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes celebration-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+.celebration-toast {
+  animation: celebration-pop 3.2s ease-out forwards;
+}
+
+/* Final-two-minute countdown: a soft red glow on the timer digits. */
+@keyframes urgent-glow {
+  0%,
+  100% {
+    text-shadow: 0 0 0 rgb(239 68 68 / 0);
+  }
+  50% {
+    text-shadow: 0 0 10px rgb(239 68 68 / 0.7);
+  }
+}
+
+.urgent-countdown {
+  animation: urgent-glow 1s ease-in-out infinite;
+}
+
+/* Low-opacity red/blue edge tint that flashes once per 20s threshold. */
+@keyframes urgency-pulse {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  42% {
+    opacity: 0.5;
+  }
+  64% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.urgency-pulse {
+  background:
+    radial-gradient(85% 75% at 0% 50%, rgb(239 68 68 / 0.17), transparent 62%),
+    radial-gradient(85% 75% at 100% 50%, rgb(96 165 250 / 0.17), transparent 62%),
+    linear-gradient(0deg, rgb(239 68 68 / 0.05), rgb(96 165 250 / 0.05));
+  animation: urgency-pulse 1.3s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attacker-emoji-active,
+  .celebration-toast,
+  .urgent-countdown {
+    animation: none;
+  }
+
+  .urgency-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Frosted glass console theme                                                */
+/* Scoped to the participant and ops dashboards so routes/components/logic    */
+/* remain untouched.                                                          */
+/* -------------------------------------------------------------------------- */
+
+.console-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  background: #050a12;
+}
+
+.console-backdrop__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.9;
+}
+
+.console-backdrop-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 620px at 50% -10%, rgb(34 211 238 / 0.1), transparent 65%),
+    radial-gradient(700px 500px at 100% 100%, rgb(16 185 129 / 0.08), transparent 60%),
+    radial-gradient(1200px 800px at 50% 50%, transparent 35%, rgb(2 6 14 / 0.55) 100%),
+    rgb(5 10 18 / 0.72);
+}
+
+.arena-console,
+.soc-console {
+  --glass-fill: rgb(10 18 32 / 0.58);
+  --glass-fill-strong: rgb(15 25 42 / 0.65);
+  --glass-fill-soft: rgb(8 15 27 / 0.5);
+  --glass-border: rgb(255 255 255 / 0.12);
+  --glass-highlight: rgb(255 255 255 / 0.08);
+  --glass-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+
+  --color-arena-text: #f8fafc;
+  --color-arena-muted: #94a3b8;
+  --color-arena-dim: #8fa3bb;
+  --color-arena-accent: #2dd4bf;
+  --color-arena-blue: #22d3ee;
+
+  --color-soc-text: #f8fafc;
+  --color-soc-muted: #94a3b8;
+  --color-soc-dim: #8fa3bb;
+  --color-soc-emerald: #10b981;
+  --color-soc-cyan: #22d3ee;
+
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+/* Frost every solid panel surface while leaving accent-tinted fills intact. */
+:is(.arena-console, .soc-console) :is(
+    [class*="bg-arena-panel"],
+    [class*="bg-arena-bg"],
+    [class*="bg-[#05080e]"],
+    [class*="bg-soc-panel"],
+    [class*="bg-soc-bg"],
+    .panel,
+    .panel-subtle,
+    .soc-panel,
+    .soc-inset,
+    .soc-field,
+    .soc-select
+  ) {
+  background-color: var(--glass-fill);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+}
+
+/* State/accent borders are preserved; neutral borders become glass edges. */
+:is(.arena-console, .soc-console) :is(
+    [class*="bg-arena-panel"],
+    [class*="bg-arena-bg"],
+    [class*="bg-[#05080e]"],
+    [class*="bg-soc-panel"],
+    [class*="bg-soc-bg"],
+    .panel,
+    .panel-subtle,
+    .soc-panel,
+    .soc-inset,
+    .soc-field,
+    .soc-select
+  ):not([class*="border-arena-accent"]):not([class*="border-arena-blue"]):not([class*="border-arena-green"]):not([class*="border-arena-amber"]):not([class*="border-arena-red"]):not([class*="border-soc-emerald"]):not([class*="border-soc-amber"]):not([class*="border-soc-red"]):not([class*="border-soc-cyan"]):not([class*="border-soc-violet"]) {
+  border-color: var(--glass-border);
+}
+
+:is(.arena-console, .soc-console) > header[class*="bg-soc-panel"] {
+  background-color: var(--glass-fill-strong);
+}
+
+/* Inputs, selects, and textareas stay legible over the reference image. */
+.arena-console :is(input, textarea, select, .field, .field-select, .soc-field, .soc-select),
+.soc-console :is(input, textarea, select, .field, .field-select, .soc-field, .soc-select) {
+  background-color: rgb(6 13 24 / 0.62);
+  border-color: rgb(255 255 255 / 0.14);
+  color: #f8fafc;
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+}
+
+.arena-console :is(input, textarea, select, .field, .field-select, .soc-field, .soc-select):focus,
+.soc-console :is(input, textarea, select, .field, .field-select, .soc-field, .soc-select):focus,
+.arena-console :is(button, [role="button"]):focus-visible,
+.soc-console :is(button, [role="button"]):focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 0 0 2px rgb(34 211 238 / 0.4);
+}
+
+.arena-console option,
+.soc-console option {
+  background: #0d1422;
+  color: #f8fafc;
+}
+
+/* Tables and filter pills inherit the same translucent treatment. */
+.arena-console table,
+.soc-console table {
+  background: transparent;
+}
+
+.arena-console thead,
+.soc-console thead {
+  background-color: var(--glass-fill-soft);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+}
+
+.arena-console tbody tr,
+.soc-console tbody tr {
+  border-color: var(--glass-border);
+}
+
+.arena-console tbody tr:hover,
+.soc-console tbody tr:hover {
+  background-color: rgb(255 255 255 / 0.045);
+}
+
+/* Dialogs and drawers use a slightly denser glass so content stays sharp. */
+.arena-console [class*="bg-black/"],
+.soc-console [class*="bg-black/"] {
+  background-color: rgb(3 7 14 / 0.62);
+  backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
+}
+
+.arena-console [role="dialog"],
+.soc-console [role="dialog"],
+.arena-console [role="alertdialog"] > div[class*="bg-soc-panel"],
+.soc-console [role="alertdialog"] > div[class*="bg-soc-panel"] {
+  background-color: var(--glass-fill-strong);
+}
+
+.arena-console .skeleton,
+.soc-console .skeleton {
+  background: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.04),
+    rgb(255 255 255 / 0.09),
+    rgb(255 255 255 / 0.04)
+  );
+  background-size: 200% 100%;
+}

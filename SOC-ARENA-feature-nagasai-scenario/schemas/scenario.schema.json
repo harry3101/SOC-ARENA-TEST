@@ -1,0 +1,36 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ScenarioSchema",
+  "type": "object",
+  "required": [
+    "scenario_id",
+    "title",
+    "description",
+    "difficulty",
+    "version",
+    "template_type"
+  ],
+  "properties": {
+    "scenario_id": {
+      "type": "string",
+      "pattern": "^SOC-[A-Z0-9-]+$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["Easy", "Medium", "Hard", "Advanced"]
+    },
+    "version": {
+      "type": "string"
+    },
+    "template_type": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

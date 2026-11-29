@@ -1,0 +1,64 @@
+{
+  "scenario_id": "SOC-IDS-001",
+  "phase_id": "PHASE-05",
+  "subphase_id": "EXFILTRATION",
+  "subphase_title": "Exfiltration",
+  "stage": "PHASE-05",
+  "event_count": 2,
+  "events": [
+    {
+      "id": "SOC-IDS-001-PHASE-05-0017",
+      "scenario_id": "SOC-IDS-001",
+      "phase_id": "PHASE-05",
+      "timestamp": "2026-11-18T09:30:52Z",
+      "event_type": "network_connection",
+      "event_id": "EVT-4017",
+      "severity": "low",
+      "hostname": "SRV-INT-01",
+      "username": "srv_admin",
+      "source_ip": "10.20.2.10",
+      "destination_ip": "203.0.113.80",
+      "process_name": "curl",
+      "parent_process_name": "bash",
+      "parent_process_id": "3105",
+      "message": "HTTP POST request sent to 203.0.113.80:8080/upload by curl (PID 8850)",
+      "sequence": 17,
+      "data": {
+        "host": "SRV-INT-01",
+        "process_id": 8850,
+        "protocol": "TCP",
+        "http_method": "POST",
+        "uri_path": "/upload",
+        "destination_ip": "203.0.113.80",
+        "destination_port": 8080
+      }
+    },
+    {
+      "id": "SOC-IDS-001-PHASE-05-0018",
+      "scenario_id": "SOC-IDS-001",
+      "phase_id": "PHASE-05",
+      "timestamp": "2026-11-18T09:31:05Z",
+      "event_type": "network_connection",
+      "event_id": "EVT-4018",
+      "severity": "low",
+      "hostname": "SRV-INT-01",
+      "username": "srv_admin",
+      "source_ip": "10.20.2.10",
+      "destination_ip": "203.0.113.80",
+      "process_name": "curl",
+      "parent_process_name": "bash",
+      "parent_process_id": "3105",
+      "message": "HTTP response from 203.0.113.80:8080: HTTP/1.1 200 OK (Content-Length: 19)",
+      "sequence": 18,
+      "data": {
+        "host": "SRV-INT-01",
+        "process_id": 8850,
+        "protocol": "TCP",
+        "http_status": 200,
+        "response_headers": "HTTP/1.1 200 OK\\r\\nContent-Length: 19\\r\\nContent-Type: application/json",
+        "destination_ip": "203.0.113.80",
+        "destination_port": 8080
+      }
+    }
+  ]
+}

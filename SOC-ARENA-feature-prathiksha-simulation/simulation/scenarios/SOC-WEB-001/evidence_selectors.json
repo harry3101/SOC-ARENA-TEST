@@ -1,0 +1,24 @@
+[
+  {
+    "question_id": "Q001",
+    "evidence_selector": {
+      "event_type": "web_access",
+      "method": "POST"
+    },
+    "answer_fields": [
+      "uri_path"
+    ],
+    "answer_type": "string"
+  },
+  {
+    "question_id": "Q002",
+    "evidence_selector": {
+      "event_type": "process_creation",
+      "parent_process_name": "apache2"
+    },
+    "answer_fields": [
+      "process_name"
+    ],
+    "answer_type": "string"
+  }
+]

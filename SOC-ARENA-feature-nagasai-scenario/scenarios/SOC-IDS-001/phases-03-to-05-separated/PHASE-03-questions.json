@@ -1,0 +1,37 @@
+﻿[
+  {
+    "question_id": "Q001",
+    "prompt": "Which internal server received the SSH connection originating from IDS-SENSOR-01?",
+    "description": "Identify the target hostname and IP address in the internal server segment.",
+    "answer_type": "string",
+    "difficulty": "Easy"
+  },
+  {
+    "question_id": "Q002",
+    "prompt": "What username authenticated to SRV-INT-01 from 10.20.1.50?",
+    "description": "Review remote authentication records on SRV-INT-01.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q003",
+    "prompt": "What network service and destination port were targeted during the lateral pivot into SRV-INT-01?",
+    "description": "Inspect outbound and inbound network connection metadata.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q004",
+    "prompt": "What shell process was spawned on SRV-INT-01 immediately following successful authentication?",
+    "description": "Trace post-authentication process lineage on SRV-INT-01.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q005",
+    "prompt": "What privileged command was executed via sudo on SRV-INT-01 to modify administrative group membership?",
+    "description": "Correlate sudo process creation and group modification telemetry on SRV-INT-01.",
+    "answer_type": "string",
+    "difficulty": "Hard"
+  }
+]

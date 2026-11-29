@@ -1,0 +1,8 @@
+{
+  "scenario_id": "SOC-TEST-001",
+  "title": "Suspicious PowerShell Execution Investigation",
+  "description": "Investigate telemetry logs to identify a suspicious PowerShell execution, determine the affected endpoint, and trace its parent process ancestry.",
+  "difficulty": "Easy",
+  "version": "1.0",
+  "template_type": "process_execution_analysis"
+}

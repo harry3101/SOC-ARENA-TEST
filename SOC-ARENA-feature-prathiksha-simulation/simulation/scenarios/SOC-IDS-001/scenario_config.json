@@ -1,0 +1,100 @@
+{
+  "scenario_id": "SOC-IDS-001",
+  "phase_id": "PHASE-02",
+  "phase_name": "Direct Access & Compromise of IDS",
+  "title": "5-Phase Cyber Kill Chain: IDS Compromise & Lateral Pivot",
+  "version": "1.0",
+  "description": "Defensive telemetry for Phase 2: Direct Access & Compromise of IDS. Covers pivot from WS-014 PowerShell foothold via SSH to IDS-SENSOR-01, credential access from support backup, Suricata alert rule searching, rule disabling via disable.conf and sed, threshold suppression for lateral subnets, and non-blocking ruleset reload.",
+  "seed": 42,
+  "start_time": "2026-11-18T09:13:20Z",
+  "target_event_count": 20,
+  "hosts": [
+    {
+      "hostname": "WS-014",
+      "primary_user": "analyst-user",
+      "role": "workstation",
+      "ip_address": "10.20.1.14"
+    },
+    {
+      "hostname": "IDS-SENSOR-01",
+      "primary_user": "ids_admin",
+      "role": "ids_sensor",
+      "ip_address": "10.20.1.50"
+    }
+  ],
+  "baseline_processes": [
+    {
+      "pid": 1840,
+      "process_name": "explorer.exe",
+      "host": "WS-014",
+      "description": "Windows Explorer shell process"
+    },
+    {
+      "pid": 2200,
+      "process_name": "cmd.exe",
+      "host": "WS-014",
+      "description": "Windows Command Processor (interactive terminal host)"
+    },
+    {
+      "pid": 1,
+      "process_name": "systemd",
+      "host": "IDS-SENSOR-01",
+      "description": "Linux system and service manager"
+    },
+    {
+      "pid": 912,
+      "process_name": "sshd",
+      "host": "IDS-SENSOR-01",
+      "description": "OpenSSH daemon service listener"
+    }
+  ],
+  "evidence_requirements": [
+    {
+      "id": "ssh_outbound_connection",
+      "description": "SSH network connection from foothold WS-014 to IDS sensor 10.20.1.50:22",
+      "match": {
+        "event_type": "network_connection",
+        "process_name": "ssh.exe",
+        "destination_ip": "10.20.1.50",
+        "destination_port": 22
+      }
+    },
+    {
+      "id": "sensor_ssh_authentication",
+      "description": "SSH publickey authentication accepted for ids_admin on IDS-SENSOR-01",
+      "match": {
+        "event_type": "authentication",
+        "host": "IDS-SENSOR-01",
+        "username": "ids_admin"
+      }
+    },
+    {
+      "id": "suricata_rule_grep",
+      "description": "Grep process searching for SID 2018932 across Suricata rules",
+      "match": {
+        "event_type": "process_creation",
+        "host": "IDS-SENSOR-01",
+        "process_name": "grep"
+      }
+    },
+    {
+      "id": "threshold_file_modification",
+      "description": "Modification of /etc/suricata/threshold.config to suppress alerts",
+      "match": {
+        "event_type": "file_event",
+        "host": "IDS-SENSOR-01",
+        "action": "modify",
+        "file_path": "/etc/suricata/threshold.config"
+      }
+    },
+    {
+      "id": "suricata_service_reload",
+      "description": "Execution of suricatasc to reload rules without daemon restart",
+      "match": {
+        "event_type": "process_creation",
+        "host": "IDS-SENSOR-01",
+        "process_name": "suricatasc"
+      }
+    }
+  ]
+}

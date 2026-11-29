@@ -1,0 +1,116 @@
+import { useMemo, useState } from "react";
+
+import { useArena } from "@/app/providers/arena-context";
+import { useAuth } from "@/app/providers/auth-context";
+import { useOps } from "@/app/providers/ops-context";
+import { ConsoleBackdrop } from "@/components/layout/ConsoleBackdrop";
+import { AccessRevokedOverlay } from "@/features/arena/components/AccessRevokedOverlay";
+import { ArenaHeader } from "@/features/arena/components/ArenaHeader";
+import { ArenaQuestionsPanel } from "@/features/arena/components/ArenaQuestionsPanel";
+import { BreakLockOverlay } from "@/features/arena/components/BreakLockOverlay";
+import { PhaseStorylinePanel } from "@/features/arena/components/PhaseStorylinePanel";
+import { SiemLogsPanel } from "@/features/arena/components/SiemLogsPanel";
+import { Top10Modal } from "@/features/arena/components/Top10Modal";
+import { UrgencyPulseOverlay } from "@/features/arena/components/UrgencyPulseOverlay";
+import { useActivePhaseView } from "@/features/arena/hooks/useActivePhaseView";
+
+type RevokeStatus = "BLOCKED" | "TERMINATED" | null;
+
+export function ArenaPage() {
+  const { session, logout } = useAuth();
+  const {
+    participantId,
+    participants,
+    progress,
+    connectionStatus,
+  } = useArena();
+  const { state, globalLocked } = useOps();
+  const phase = useActivePhaseView();
+  const [top10Open, setTop10Open] = useState(false);
+
+  const ownEntry = useMemo(
+    () =>
+      participants.find((entry) => entry.participantId === participantId) ?? null,
+    [participantId, participants],
+  );
+
+  const override = state.participantOverrides[participantId];
+  const backendStatus = (
+    ownEntry?.status ??
+    progress?.participantStatus ??
+    ""
+  ).toLowerCase();
+
+  const revoked = useMemo<RevokeStatus>(() => {
+    if (backendStatus === "terminated") return "TERMINATED";
+    if (override?.accountStatus === "BLOCKED" || backendStatus === "blocked") {
+      return "BLOCKED";
+    }
+    return null;
+  }, [backendStatus, override?.accountStatus]);
+
+  const handle =
+    ownEntry?.displayName?.trim() ||
+    session?.teamName?.trim() ||
+    participantId ||
+    "analyst";
+
+  const rank = ownEntry?.rank ?? null;
+  const points = ownEntry?.score ?? progress?.totalScore ?? 0;
+  const online = connectionStatus === "online";
+
+  const phaseRunning = phase.status === "RUNNING" && !globalLocked && !revoked;
+  const urgent =
+    phaseRunning && phase.remainingSeconds > 0 && phase.remainingSeconds <= 120;
+
+  return (
+    <div className="arena-console flex h-screen flex-col overflow-hidden bg-soc-bg text-soc-text">
+      <ConsoleBackdrop />
+      <ArenaHeader
+        phaseCode={phase.code}
+        phaseNumber={phase.number}
+        totalPhases={phase.totalPhases}
+        phaseName={phase.name}
+        phaseStatus={phase.status}
+        remainingSeconds={phase.remainingSeconds}
+        handle={handle}
+        teamName={session?.teamName ?? ""}
+        rank={rank}
+        points={points}
+        online={online}
+        urgent={urgent}
+        onOpenTop10={() => setTop10Open(true)}
+      />
+
+      <main className="grid min-h-0 flex-1 grid-rows-2 gap-2 p-2">
+        <div className="grid min-h-0 grid-cols-2 gap-2">
+          <PhaseStorylinePanel phase={phase} />
+          <ArenaQuestionsPanel />
+        </div>
+        <SiemLogsPanel />
+      </main>
+
+      <UrgencyPulseOverlay
+        remainingSeconds={phase.remainingSeconds}
+        active={phaseRunning}
+      />
+
+      <Top10Modal
+        open={top10Open}
+        onClose={() => setTop10Open(false)}
+        entries={participants}
+        participantId={participantId}
+      />
+
+      {globalLocked && !revoked ? <BreakLockOverlay /> : null}
+
+      {revoked ? (
+        <AccessRevokedOverlay
+          status={revoked}
+          participantId={participantId}
+          onSignOut={logout}
+        />
+      ) : null}
+    </div>
+  );
+}

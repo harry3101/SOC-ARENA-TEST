@@ -1,0 +1,52 @@
+# Virtual environment and Python cache
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Environment and secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+credentials.*
+*secret*
+*password*
+*token*.json
+*credential*
+
+# Local IDE / OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Confidential scenario config (developer / grader only)
+**/evidence_selectors.json
+**/scenario_config.json
+
+# Generated logs and replay artifacts (local only)
+output/
+**/evaluator_events.json
+**/generation_report.json
+attacker/scenarios/**/phase-01.json
+
+# Local SQLite or temp runtime data
+*.db
+*.sqlite
+*.sqlite3
+*.log
+tmp/
+temp/

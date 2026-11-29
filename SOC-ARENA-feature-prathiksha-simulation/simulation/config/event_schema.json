@@ -1,0 +1,337 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SOCArenaBackendIngestEventSchema",
+  "description": "JSON Schema validating synthetic SOC events against the SOC Arena backend IngestEventRequest model and scenario-specific telemetry payloads.",
+  "type": "object",
+  "required": [
+    "id",
+    "scenario_id",
+    "phase_id",
+    "timestamp",
+    "event_type",
+    "message",
+    "sequence",
+    "data"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "scenario_id": {
+      "type": "string",
+      "pattern": "^SOC-[A-Z0-9-]+$"
+    },
+    "phase_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "process_creation",
+        "sysmon_process_create",
+        "scheduled_process_execution",
+        "network_connection",
+        "authentication",
+        "file_event",
+        "scheduled_task",
+        "api_access",
+        "llm_inference",
+        "llm_prompt_injection",
+        "participant_stream_event",
+        "tool_execution",
+        "database_query",
+        "dns_query",
+        "outbound_exfiltration",
+        "web_access",
+        "web_auth"
+      ]
+    },
+    "event_id": {
+      "type": ["string", "null"],
+      "pattern": "^EVT-\\d{4,}$"
+    },
+    "severity": {
+      "type": ["string", "null"],
+      "enum": ["info", "low", "medium", "high", "critical", null]
+    },
+    "hostname": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "username": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "source_ip": {
+      "type": ["string", "null"],
+      "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$|^(?:-|127\\.0\\.0\\.1)$"
+    },
+    "destination_ip": {
+      "type": ["string", "null"],
+      "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$|^127\\.0\\.0\\.1$"
+    },
+    "process_name": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "parent_process_name": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "parent_process_id": {
+      "type": ["string", "null"],
+      "pattern": "^\\d+$",
+      "maxLength": 64
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5000
+    },
+    "sequence": {
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "data": {
+      "type": "object",
+      "required": ["host"],
+      "properties": {
+        "host": { "type": "string", "minLength": 1 },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "Security",
+            "Microsoft-Windows-Sysmon/Operational",
+            "Microsoft-Windows-TaskScheduler/Operational"
+          ]
+        },
+        "event_source": {
+          "type": "string",
+          "enum": [
+            "Microsoft-Windows-Security-Auditing",
+            "Microsoft-Windows-Sysmon",
+            "Microsoft-Windows-TaskScheduler"
+          ]
+        },
+        "event_code": { "type": ["string", "integer"] },
+        "process_id": { "type": "integer", "minimum": 1 },
+        "process_guid": { "type": "string" },
+        "parent_process_id": { "type": "string", "pattern": "^\\d+$" },
+        "command_line": { "type": "string" },
+        "task_name": { "type": "string" },
+        "task_instance_id": { "type": "string" },
+        "action_name": { "type": "string" },
+        "arguments": { "type": "string" },
+        "task_content": { "type": "string" },
+        "normalized_action": { "type": "string" },
+        "normalized_schedule_interval": { "type": "string" },
+        "is_synthetic_normalized": { "type": "boolean" },
+        "normalized_task_instance_id": { "type": "string" },
+        "subject_user_name": { "type": "string" },
+        "subject_domain_name": { "type": "string" },
+        "subject_logon_id": { "type": "string" },
+        "subject_user_sid": {
+          "type": "string",
+          "pattern": "^S-1-5-(?:21-\\d+-\\d+-\\d+-\\d+|18|19|20|\\d+)$"
+        },
+        "target_user_name": { "type": "string" },
+        "source_port": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "destination_port": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "protocol": { "type": "string", "enum": ["TCP", "UDP", "ICMP", "HTTPS", "DNS"] },
+        "direction": { "type": "string", "enum": ["outbound", "inbound"] },
+        "logon_type": { "type": "integer", "minimum": 0 },
+        "auth_package": { "type": "string" },
+        "workstation_name": { "type": "string" },
+        "file_path": { "type": "string" },
+        "action": { "type": "string", "enum": ["create", "modify", "delete", "access"] },
+        "access_mask": { "type": "string" },
+        "object_type": { "type": "string" },
+        "src_ip": { "type": "string" },
+        "user_agent": { "type": "string" },
+        "tool_name": { "type": "string" },
+        "target_table": { "type": "string" },
+        "destination_domain": { "type": "string" },
+        "uri_path": { "type": "string" },
+        "method": { "type": "string" },
+        "icmp_type": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "icmp_code": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "file_size_bytes": { "type": "integer", "minimum": 0 },
+        "prompt_text": { "type": "string" },
+        "bytes_sent": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event_type": { "enum": ["process_creation", "sysmon_process_create", "scheduled_process_execution"] }
+        }
+      },
+      "then": {
+        "required": ["process_name", "parent_process_name", "parent_process_id"],
+        "properties": {
+          "process_name": { "type": "string", "minLength": 1 },
+          "parent_process_name": { "type": "string", "minLength": 1 },
+          "parent_process_id": { "type": "string", "pattern": "^\\d+$" },
+          "data": { "required": ["process_id", "command_line"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "network_connection" } }, "required": ["event_type"] },
+      "then": {
+        "required": ["process_name", "source_ip", "destination_ip"],
+        "properties": {
+          "process_name": { "type": "string", "minLength": 1 },
+          "source_ip": { "type": "string", "minLength": 1 },
+          "destination_ip": { "type": "string", "minLength": 1 },
+          "data": { "required": ["process_id", "protocol"] }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event_type": { "const": "network_connection" },
+          "data": {
+            "properties": { "protocol": { "enum": ["TCP", "UDP"] } },
+            "required": ["protocol"]
+          }
+        },
+        "required": ["event_type", "data"]
+      },
+      "then": {
+        "properties": {
+          "data": { "required": ["destination_port"] }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event_type": { "const": "network_connection" },
+          "data": {
+            "properties": { "protocol": { "const": "ICMP" } },
+            "required": ["protocol"]
+          }
+        },
+        "required": ["event_type", "data"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": ["icmp_type", "icmp_code"],
+            "not": { "required": ["destination_port"] }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "authentication" } } },
+      "then": {
+        "required": ["username", "source_ip"],
+        "properties": {
+          "data": { "required": ["logon_type", "auth_package"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "file_event" } } },
+      "then": {
+        "required": ["process_name"],
+        "properties": {
+          "data": { "required": ["process_id", "file_path", "action"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "scheduled_task" } } },
+      "then": {
+        "properties": {
+          "data": { "required": ["task_name", "event_code"] }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event_type": { "const": "scheduled_task" },
+          "data": { "properties": { "event_code": { "const": "4698" } }, "required": ["event_code"] }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": [
+              "task_content", "subject_user_name", "subject_user_sid",
+              "normalized_action", "normalized_schedule_interval"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event_type": { "const": "scheduled_task" },
+          "data": { "properties": { "event_code": { "const": "200" } }, "required": ["event_code"] }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": { "required": ["task_instance_id", "action_name", "arguments"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "event_type": { "enum": ["llm_prompt_injection", "participant_stream_event"] } }, "required": ["event_type"] },
+      "then": {
+        "required": ["source_ip"],
+        "properties": {
+          "data": { "required": ["src_ip", "user_agent"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "tool_execution" } }, "required": ["event_type"] },
+      "then": {
+        "properties": {
+          "data": { "required": ["tool_name", "target_table"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "outbound_exfiltration" } }, "required": ["event_type"] },
+      "then": {
+        "required": ["source_ip", "destination_ip"],
+        "properties": {
+          "data": { "required": ["destination_domain"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "web_access" } }, "required": ["event_type"] },
+      "then": {
+        "required": ["source_ip"],
+        "properties": {
+          "data": { "required": ["method", "uri_path", "http_status"] }
+        }
+      }
+    }
+  ]
+}

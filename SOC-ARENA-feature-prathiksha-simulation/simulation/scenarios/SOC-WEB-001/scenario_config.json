@@ -1,0 +1,47 @@
+{
+  "scenario_id": "SOC-WEB-001",
+  "phase_id": "PHASE-01",
+  "phase_name": "Web Command Injection",
+  "title": "Web Application Command Injection",
+  "version": "1.0",
+  "description": "Synthetic Apache web access and Linux process execution telemetry on WEB-SRV-01 covering legitimate browsing, user login, command injection via POST, and OS command spawning by apache2.",
+  "seed": 42,
+  "start_time": "2026-11-09T15:36:40Z",
+  "target_event_count": 16,
+  "hosts": [
+    {
+      "hostname": "WEB-SRV-01",
+      "primary_user": "www-data",
+      "role": "web_server",
+      "ip_address": "10.20.1.15"
+    }
+  ],
+  "baseline_processes": [
+    {
+      "pid": 1,
+      "process_name": "systemd",
+      "host": "WEB-SRV-01",
+      "description": "Linux init system daemon (boot-time service manager)"
+    }
+  ],
+  "evidence_requirements": [
+    {
+      "id": "Q001_web_post_uri",
+      "description": "Targeted HTTP POST command injection request URI",
+      "match": {
+        "event_type": "web_access",
+        "method": "POST",
+        "uri_path": "/vulnerabilities/exec/"
+      }
+    },
+    {
+      "id": "Q002_apache_child_process",
+      "description": "OS discovery command spawned by apache2",
+      "match": {
+        "event_type": "process_creation",
+        "parent_process_name": "apache2",
+        "process_name": "whoami"
+      }
+    }
+  ]
+}

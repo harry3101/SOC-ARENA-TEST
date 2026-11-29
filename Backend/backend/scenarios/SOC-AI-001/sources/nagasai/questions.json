@@ -1,0 +1,16 @@
+﻿[
+  {
+    "question_id": "Q001",
+    "prompt": "What unauthorized IP address or external origin hosted the suspicious AI meeting bot?",
+    "description": "Identify the source IP of the unvetted third-party transcription service joining the conference.",
+    "answer_type": "string",
+    "difficulty": "Medium"
+  },
+  {
+    "question_id": "Q002",
+    "prompt": "What specific user agent string did the malicious participant use to disguise its bot software?",
+    "description": "Extract the user agent string associated with the unauthorized meeting tool.",
+    "answer_type": "string",
+    "difficulty": "Hard"
+  }
+]

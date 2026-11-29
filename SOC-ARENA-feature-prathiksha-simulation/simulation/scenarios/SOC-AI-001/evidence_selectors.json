@@ -1,0 +1,22 @@
+[
+  {
+    "question_id": "Q001",
+    "evidence_selector": {
+      "event_type": "participant_stream_event"
+    },
+    "answer_fields": [
+      "src_ip"
+    ],
+    "answer_type": "string"
+  },
+  {
+    "question_id": "Q002",
+    "evidence_selector": {
+      "event_type": "participant_stream_event"
+    },
+    "answer_fields": [
+      "user_agent"
+    ],
+    "answer_type": "string"
+  }
+]

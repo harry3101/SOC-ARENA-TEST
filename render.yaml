@@ -1,0 +1,65 @@
+# SOC Arena — full stack on Render (API + Web)
+# Dashboard: New → Blueprint → connect harry3101/SOC-ARENA-TEST (monorepo root)
+#
+# After deploy:
+# 1. https://<api>.onrender.com/health
+# 2. https://<web>.onrender.com/  (Arena)
+# 3. https://<web>.onrender.com/ops-command  (keep private)
+# 4. Redeploy Web if the API URL changes (VITE_API_BASE_URL is build-time)
+# See DEPLOY.md for full steps.
+
+services:
+  - type: web
+    name: soc-arena-api
+    runtime: python
+    plan: free
+    region: oregon
+    rootDir: .
+    buildCommand: bash Backend/backend/scripts/render_build.sh
+    startCommand: bash Backend/backend/scripts/render_start.sh
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SOC_DEFAULT_SCENARIO_ID
+        value: SOC-IDS-001
+      - key: SOC_AUTO_START_SIMULATION
+        value: "0"
+      - key: API_BASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CORS_ORIGIN_REGEX
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+  - type: web
+    name: soc-arena-web
+    runtime: static
+    plan: free
+    rootDir: Frontend
+    buildCommand: bash scripts/render_build.sh
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=0, must-revalidate
+    envVars:
+      - key: VITE_API_BASE_URL
+        fromService:
+          name: soc-arena-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_SCENARIO_ID
+        value: SOC-IDS-001
+      - key: VITE_PARTICIPANT_ACCESS_KEY
+        sync: false
+      - key: VITE_OPS_ACCESS_KEY
+        sync: false

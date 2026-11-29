@@ -1,0 +1,42 @@
+# SOC Arena - Simulation Settings
+project_name: "SOC Arena Telemetry Simulation"
+author: "Prathiksha"
+version: "1.1.0"
+
+generation:
+  default_scenario: "SOC-TEST-001"
+  default_seed: 42
+  event_id_prefix: "EVT-"
+  starting_event_id: 1001
+  min_events: 10
+  max_events: 20
+
+paths:
+  schema_path: "config/event_schema.json"
+  scenarios_dir: "scenarios"
+  output_dir: "output"
+
+# Explicitly documented baseline processes running prior to the captured telemetry window
+baseline_processes:
+  - pid: 640
+    process_name: "services.exe"
+    host: "WS-014"
+    description: "Windows Services and Controller app (boot-time system service)"
+  - pid: 1080
+    process_name: "userinit.exe"
+    host: "WS-014"
+    description: "Windows User Initialization app (session logon launcher)"
+
+validation:
+  strict_schema: true
+  min_events: 10
+  max_events: 20
+  disallowed_keywords:
+    - "suspicious"
+    - "malicious"
+    - "attacker"
+    - "attack"
+    - "flag"
+    - "c2"
+    - "hack"
+    - "exploit"

@@ -1,0 +1,25 @@
+[
+  {
+    "question_id": "Q001",
+    "evidence_selector": {
+      "event_type": "process_creation",
+      "process_name": "powershell.exe"
+    },
+    "answer_fields": [
+      "host"
+    ],
+    "answer_type": "string"
+  },
+  {
+    "question_id": "Q002",
+    "evidence_selector": {
+      "event_type": "process_creation",
+      "process_name": "powershell.exe"
+    },
+    "answer_fields": [
+      "parent_process_name",
+      "parent_process_id"
+    ],
+    "answer_type": "multi_field"
+  }
+]

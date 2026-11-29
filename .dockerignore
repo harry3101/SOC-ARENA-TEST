@@ -1,0 +1,16 @@
+**/node_modules
+Frontend/dist
+Frontend/.vite
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.git
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.production.example
+**/*.log
+tmp
+temp
+.cursor
+agent-transcripts
