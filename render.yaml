@@ -39,7 +39,7 @@ services:
   - type: web
     name: soc-arena-web
     runtime: static
-    plan: free
+    # Static sites have no compute plan — do not set plan: free
     rootDir: Frontend
     buildCommand: bash scripts/render_build.sh
     staticPublishPath: dist

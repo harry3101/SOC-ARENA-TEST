@@ -28,8 +28,8 @@ Do **not** deploy Frontend alone — the API build runs `integrate_team_packages
 1. Open [Render Dashboard](https://dashboard.render.com) → **New** → **Blueprint**.
 2. Connect GitHub repo `harry3101/SOC-ARENA-TEST` (or your fork).
 3. Render reads root `render.yaml` and creates:
-   - **soc-arena-api** (Python)
-   - **soc-arena-web** (static)
+   - **soc-arena-api** (Python, `plan: free`)
+   - **soc-arena-web** (static CDN — no `plan` field; static sites are not compute plans)
 4. Apply / create services.
 
 API env already set in the blueprint:
