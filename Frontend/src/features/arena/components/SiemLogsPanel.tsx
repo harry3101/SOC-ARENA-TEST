@@ -61,7 +61,9 @@ function rowAccent(bucket: SeverityBucket): string {
   return "border-l-transparent";
 }
 
-function normalizeSubphase(event: EventRecord): SubphaseFilter | null {
+type KillChainStage = Exclude<SubphaseFilter, "ALL">;
+
+function normalizeSubphase(event: EventRecord): KillChainStage | null {
   const raw = (event.subphaseId || event.subphaseTitle || "").trim().toUpperCase();
   if (!raw) return null;
   const compact = raw.replace(/[\s-]+/g, "_");
@@ -156,7 +158,7 @@ export function SiemLogsPanel() {
   }, [ordered]);
 
   const subphaseCounts = useMemo(() => {
-    const next: Record<Exclude<SubphaseFilter, "ALL">, number> = {
+    const next: Record<KillChainStage, number> = {
       RECON: 0,
       INITIAL_ACCESS: 0,
       EXECUTION: 0,
@@ -182,7 +184,7 @@ export function SiemLogsPanel() {
     });
   }, [ordered, severity, subphase, deferredQuery]);
 
-  const live = streamStatus === "live" || streamStatus === "connecting";
+  const live = streamStatus === "open" || streamStatus === "connecting";
 
   return (
     <section
