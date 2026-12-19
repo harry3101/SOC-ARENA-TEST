@@ -1,90 +1,88 @@
 # SOC Arena — Supabase database
 
-PostgreSQL schema for SOC Arena, based on
-`docs/SOC_Arena_Backend_Engineering_Specification.docx` and the live FastAPI /
-Frontend contracts.
+PostgreSQL persistence for participants, submissions, scores, ops state, and audit.
+FastAPI is the only client. The Frontend never receives the service role key.
 
-## What lives where
+Live questions still load from Nagasai JSON. Live SIEM logs still load from Pratiksha JSONL.
+Supabase stores the durable arena state so Render restarts do not wipe scores.
 
-| Store | Responsibility |
+## Entity model (no N+1)
+
+| Entity | Key | Notes |
+| --- | --- | --- |
+| `participants` | `participant_id` | Analyst identity + avatar |
+| `scenarios` | `scenario_id` | SOC-IDS-001 etc. |
+| `questions` | `(scenario_id, question_id)` | Public text only |
+| `answer_keys` | `(scenario_id, question_id)` | Private; service_role only |
+| `hints` | `(scenario_id, question_id, hint_id)` | Optional |
+| `submissions` | `id` | Every attempt |
+| `completed_questions` | `(scenario_id, participant_id, question_id)` | First correct solve |
+| `scores` | `(participant_id, scenario_id)` | Trigger rollup from submissions |
+| `ops_state` | `scenario_id` | Full ops JSON |
+| `ops_commands` / `audit_logs` | uuid | Audit |
+
+Views `participant_progress` and `leaderboard` use **aggregated joins**, not correlated subqueries.
+
+Startup hydrate is 3 batched selects (`participants`, `submissions`, `completed_questions`) plus 1 `ops_state` select.
+
+## Create a new Supabase project
+
+1. Go to [https://supabase.com](https://supabase.com) → **New project**
+2. Wait until the project is healthy
+3. Open **SQL Editor** → **New query**
+4. Paste and run **`schema.sql`** (this folder)
+5. Paste and run **`seed.sql`**
+6. Confirm Table Editor shows `participants`, `questions` (31 rows), `ops_state`
+
+If the project already had the older two migrations, skip `schema.sql` table creates and instead run:
+
+1. `migrations/20261219100000_clean_views.sql`
+2. `seed.sql`
+
+## Copy API credentials
+
+Supabase → **Project Settings → API**:
+
+| Value | Where it goes |
 | --- | --- |
-| **Supabase Postgres** | Participants, scenarios, events, public questions, private answer keys, submissions, scores, simulation runs, ops state, audit logs |
-| **Story folder (`soc_arena`)** | Authoring source for scenario / question / hint / evidence-selector files |
-| **Logs folder (`soc-simulation`)** | Generated SIEM JSONL / evaluator events |
-| **Frontend** | Display only — talks to FastAPI (`VITE_API_BASE_URL`), never to Supabase |
+| Project URL | `SUPABASE_URL` |
+| `service_role` **secret** | `SUPABASE_SERVICE_ROLE_KEY` |
 
-The backend is the scoring authority. Frontend scores are never trusted.
+Never put `service_role` in `Frontend/.env` or Vercel/Render static env.
+Use **anon** key nowhere in this app — FastAPI uses service_role server-side.
 
-## Create the database
+## Local backend
 
-1. Create a project at [supabase.com](https://supabase.com)
-2. Open **SQL Editor**
-3. Run `migrations/20261118120000_init_soc_arena.sql`
-4. Run `seed.sql`
-5. Project **Settings → API** — copy:
-   - Project URL
-   - `service_role` key (**server only** — never put this in the Frontend)
-
-Or with the CLI from this backend folder (`Backend/backend`):
-
-```bash
-cd Backend/backend
-supabase link --project-ref YOUR_PROJECT_REF
-supabase db push
-# then run supabase/seed.sql in the SQL Editor (or psql)
-```
-
-## Backend env
-
-In this same backend folder (`.env` next to `app/`):
+Edit `Backend/backend/.env` (same folder as `app/`):
 
 ```env
 SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
+SUPABASE_SERVICE_ROLE_KEY=eyJ...your-service-role...
 ```
 
-Restart FastAPI. When both vars are set, arena scoring state persists in
-Supabase. Without them, the API keeps in-memory state (local demo mode).
+Restart FastAPI. Then:
 
-## Tables (engineering spec §2)
+```text
+GET http://localhost:8000/health
+```
 
-| Table | Spec § | Purpose |
-| --- | --- | --- |
-| `participants` | 2.1 | Analyst identities + status |
-| `scenarios` | 2.2 | Investigation scenarios |
-| `events` | 2.3 | Synthetic SIEM telemetry (`unique(scenario_id, event_id)`) |
-| `questions` | 2.4 | Public questions only |
-| `answer_keys` | 2.5 | **Private** expected answers / evaluation config |
-| `hints` | — | Optional public hints |
-| `submissions` | 2.6 | Every answer attempt |
-| `completed_questions` | 2.6 / 6 | First correct solve (no double-award) |
-| `scores` | 2.7 | Authoritative score rollup (trigger-maintained) |
-| `simulation_runs` | 2.8 | Authoritative clock / phase history |
-| `ops_state` | — | Full ops lock/phases JSON for `/api/ops/*` + SSE |
-| `ops_commands` | — | Audit trail of ops lock/phase/block actions |
-| `participants.avatar_url` | — | Optional photo for progress-bar avatar (else robotic) |
-| `audit_logs` | 8 | Submission / admin / system audit trail |
+Expect `"database": { "mode": "supabase", "reachable": true }`.
 
-### Views
+## Render (soc-arena-api)
 
-| View | Purpose |
-| --- | --- |
-| `participant_progress` | Progress join for APIs / support |
-| `leaderboard` | Ranked standings from scores |
-| `simulation_state` | Latest run snapshot per scenario |
+1. Render Dashboard → **soc-arena-api** → **Environment**
+2. Add:
+   - `SUPABASE_URL` = project URL
+   - `SUPABASE_SERVICE_ROLE_KEY` = service_role secret
+3. Save → **Manual Deploy** of the API
+4. Open `https://<api>.onrender.com/health` and confirm `database.reachable` is true
 
-## Security
+Do **not** add these vars to `soc-arena-web`.
 
-- RLS enabled on every table; **no** anon/authenticated policies.
-- `answer_keys` is revoked from `anon` / `authenticated` — only `service_role`.
-- Frontend must never receive expected answers, hashes, or evaluation config.
-- Use the **service_role** key only inside FastAPI.
+## Refresh seed after question changes
 
-## Compatibility notes
+```bash
+python Backend/backend/scripts/generate_supabase_seed.py
+```
 
-- Story JSON files remain the live question/grader source until the trusted
-  question-publishing pipeline writes fully into `questions` + `answer_keys`.
-- Seed inserts public question metadata + evidence-based `evaluation_config`
-  for `SOC-TEST-001`; `expected_answer` stays null until validated keys are published.
-- Submission inserts use column `correct` (maps to spec `is_correct`) so the
-  existing Backend repository keeps working.
+Then re-run `seed.sql` in the SQL Editor.

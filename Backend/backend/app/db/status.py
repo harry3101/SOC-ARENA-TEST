@@ -57,6 +57,8 @@ def database_status() -> dict[str, Any]:
         # Lightweight connectivity probe against core tables used by FE/ops.
         client.table("participants").select("participant_id").limit(1).execute()
         client.table("ops_state").select("scenario_id").limit(1).execute()
+        client.table("questions").select("question_id").limit(1).execute()
+        client.table("leaderboard").select("participant_id").limit(1).execute()
         return {
             "enabled": True,
             "mode": "supabase",
@@ -64,7 +66,7 @@ def database_status() -> dict[str, Any]:
             "ops_persisted": True,
             "participants_persisted": True,
             "url": SUPABASE_URL,
-            "detail": "Supabase reachable. Ops state and participants persist.",
+            "detail": "Supabase reachable. Schema, ops state, and scores persist.",
         }
     except Exception as error:
         logger.exception("Supabase connectivity check failed")

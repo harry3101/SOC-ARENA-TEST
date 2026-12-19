@@ -240,10 +240,11 @@ def _sync_blocked_participants(state: dict[str, Any]) -> None:
     if not supabase_enabled():
         return
     try:
-        from app.db.repository import arena_repository
         from app.services.state import state as arena_state
 
         overrides = state.get("participantOverrides") or {}
+        blocked_ids: list[str] = []
+        active_ids: list[str] = []
         for participant_id, meta in overrides.items():
             if not isinstance(participant_id, str) or not participant_id:
                 continue
@@ -251,15 +252,25 @@ def _sync_blocked_participants(state: dict[str, Any]) -> None:
                 continue
             status = meta.get("accountStatus")
             if status == "BLOCKED":
-                arena_repository.set_participant_status(
-                    arena_state, participant_id, "blocked"
-                )
+                blocked_ids.append(participant_id)
+                participant = arena_state.ensure_participant(participant_id)
+                participant.status = "blocked"
             elif status == "ACTIVE":
                 current = arena_state.participants.get(participant_id)
                 if current and current.status == "blocked":
-                    arena_repository.set_participant_status(
-                        arena_state, participant_id, "active"
-                    )
+                    active_ids.append(participant_id)
+                    current.status = "active"
+        client = get_supabase()
+        if client is None:
+            return
+        if blocked_ids:
+            client.table("participants").update({"status": "blocked"}).in_(
+                "participant_id", blocked_ids
+            ).execute()
+        if active_ids:
+            client.table("participants").update({"status": "active"}).in_(
+                "participant_id", active_ids
+            ).execute()
     except Exception:
         pass
 
@@ -323,20 +334,47 @@ def _persist_supabase(
         pass
 
 
+def _state_from_ops_row(row: dict[str, Any]) -> dict[str, Any] | None:
+    """Normalize one ops_state row without a second round-trip."""
+    state_blob = row.get("state")
+    if isinstance(state_blob, dict) and state_blob.get("phases"):
+        return _normalize_loaded(state_blob)
+
+    phases_value = row.get("phases")
+    if isinstance(phases_value, dict) and "globalLocked" in phases_value:
+        return _normalize_loaded(phases_value)
+    if isinstance(phases_value, dict) and "phases" in phases_value:
+        return _normalize_loaded(phases_value)
+
+    payload = {
+        "globalLocked": bool(row.get("global_lock")),
+        "phases": phases_value or [],
+        "blocked_participant_ids": row.get("blocked_participant_ids") or [],
+        "updatedAt": row.get("updated_at"),
+        "revision": row.get("revision") or 1,
+        "activePhase": row.get("active_phase") or 1,
+        "lockedPhase": row.get("locked_phase"),
+        "participantOverrides": {},
+    }
+    return _normalize_loaded(payload)
+
+
 def hydrate_ops_from_database() -> int:
-    """Load all ops_state rows into memory at process start."""
+    """Load all ops_state rows in one query (no per-scenario N+1)."""
     if not supabase_enabled():
         return 0
     try:
         client = get_supabase()
         assert client is not None
-        rows = client.table("ops_state").select("scenario_id").execute().data or []
+        rows = client.table("ops_state").select("*").execute().data or []
         loaded = 0
         for row in rows:
+            if not isinstance(row, dict):
+                continue
             scenario_id = row.get("scenario_id")
             if not isinstance(scenario_id, str) or not scenario_id:
                 continue
-            state = _load_from_supabase(scenario_id)
+            state = _state_from_ops_row(row)
             if state is None:
                 continue
             _states[scenario_id] = state

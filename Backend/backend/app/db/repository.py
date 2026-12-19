@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from app.core.config import DEFAULT_PARTICIPANT_ID
+from app.core.config import DEFAULT_PARTICIPANT_ID, SCENARIOS_DIR
 from app.db.client import get_supabase, supabase_enabled
 from app.services.state import Participant, iso_now
 
@@ -28,6 +28,10 @@ class ArenaRepository:
             return
         client = get_supabase()
         assert client is not None
+        if total_questions <= 0 or total_points <= 0:
+            loaded_points, loaded_count = self._question_totals(scenario_id)
+            total_points = total_points or loaded_points
+            total_questions = total_questions or loaded_count
         client.table("scenarios").upsert(
             {
                 "scenario_id": scenario_id,
@@ -39,6 +43,77 @@ class ArenaRepository:
                 "total_questions": total_questions,
             }
         ).execute()
+        self.ensure_questions(scenario_id)
+
+    def _question_totals(self, scenario_id: str) -> tuple[int, int]:
+        path = SCENARIOS_DIR / scenario_id / "questions.json"
+        if not path.is_file():
+            return 0, 0
+        try:
+            import json
+
+            payload = json.loads(path.read_text(encoding="utf-8-sig"))
+        except Exception:
+            return 0, 0
+        if not isinstance(payload, list):
+            return 0, 0
+        points = 0
+        count = 0
+        for item in payload:
+            if not isinstance(item, dict):
+                continue
+            count += 1
+            try:
+                points += int(item.get("points") or 10)
+            except (TypeError, ValueError):
+                points += 10
+        return points, count
+
+    def ensure_questions(self, scenario_id: str) -> None:
+        """Batch-upsert public question rows so submission FKs succeed."""
+        if not supabase_enabled():
+            return
+        path = SCENARIOS_DIR / scenario_id / "questions.json"
+        if not path.is_file():
+            return
+        try:
+            import json
+
+            payload = json.loads(path.read_text(encoding="utf-8-sig"))
+        except Exception:
+            logger.exception("Failed to read questions for %s", scenario_id)
+            return
+        if not isinstance(payload, list) or not payload:
+            return
+        rows: list[dict[str, Any]] = []
+        for index, item in enumerate(payload, start=1):
+            if not isinstance(item, dict):
+                continue
+            question_id = str(item.get("question_id") or item.get("id") or "").strip()
+            if not question_id:
+                continue
+            rows.append(
+                {
+                    "scenario_id": scenario_id,
+                    "question_id": question_id,
+                    "phase_id": item.get("phase_id"),
+                    "question_text": str(
+                        item.get("prompt") or item.get("question_text") or question_id
+                    ),
+                    "question_type": str(
+                        item.get("answer_type") or item.get("question_type") or "string"
+                    ),
+                    "points": int(item.get("points") or 10),
+                    "status": "published",
+                    "sort_order": int(item.get("order") or index),
+                    "description": str(item.get("description") or ""),
+                }
+            )
+        if not rows:
+            return
+        client = get_supabase()
+        assert client is not None
+        client.table("questions").upsert(rows).execute()
 
     def hydrate(self, state: Any) -> None:
         if not supabase_enabled():

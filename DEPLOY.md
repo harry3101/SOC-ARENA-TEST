@@ -37,10 +37,15 @@ API env already set in the blueprint:
 - `SOC_DEFAULT_SCENARIO_ID=SOC-IDS-001`
 - `SOC_AUTO_START_SIMULATION=0` (Ops starts the sim — same as local)
 
-Optional (recommended for multi-user / sleep-proof state):
+Recommended for multi-user / sleep-proof state (API service only):
 
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
+1. Create Supabase project → SQL Editor → run `Backend/backend/supabase/schema.sql` then `seed.sql`
+2. On **soc-arena-api** set:
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY` (service_role, never on the static site)
+3. Redeploy API and confirm `/health` → `database.reachable: true`
+
+See `Backend/backend/supabase/README.md`.
 
 Optional CORS (only if a custom HTTP origin fails):
 
@@ -98,5 +103,5 @@ If you change the API URL later, **redeploy the web service** so Vite rebuilds w
 | API build: missing Nagasai/Pratiksha | Ensure both `SOC-ARENA-feature-*` folders are in the GitHub repo |
 | FE still points at localhost | Redeploy web after API URL is known |
 | Empty SIEM forever | Ops Start; confirm `SOC_AUTO_START_SIMULATION=0` |
-| Scores reset after sleep | Add Supabase keys |
+| Scores reset after sleep | Apply schema+seed, set Supabase keys on API only |
 | `/ops-command` 404 on refresh | Confirm static rewrite `/* → /index.html` in `render.yaml` |
