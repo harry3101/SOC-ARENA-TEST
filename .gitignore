@@ -32,3 +32,9 @@ Thumbs.db
 
 # Local tunnel config may contain secrets — keep yaml; never commit tokens
 **/ngrok.yml.bak
+
+# Supabase CLI link metadata
+**/supabase/.temp/
+
+# Local snapshots of team folders
+.backups/

@@ -57,7 +57,11 @@ export function SubmissionHistory({
               </div>
               <Badge
                 tone={
-                  item.pointsAwarded && item.pointsAwarded > 0 ? "success" : "neutral"
+                  item.pointsAwarded && item.pointsAwarded > 0
+                    ? "success"
+                    : item.pointsAwarded && item.pointsAwarded < 0
+                      ? "danger"
+                      : "neutral"
                 }
               >
                 {item.pointsAwarded !== undefined

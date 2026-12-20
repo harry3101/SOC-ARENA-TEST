@@ -182,7 +182,11 @@ export function InvestigationPage() {
                               {question.id}
                             </span>
                             <Badge tone={question.completed ? "success" : "neutral"}>
-                              {question.completed ? "Completed" : "Open"}
+                              {question.completed
+                                ? "Completed"
+                                : question.locked
+                                  ? "Locked"
+                                  : "Open"}
                             </Badge>
                           </span>
                           <span className="mt-1 block text-xs leading-5 text-arena-text">

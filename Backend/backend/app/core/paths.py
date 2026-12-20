@@ -76,5 +76,7 @@ def available_api_paths() -> list[str]:
         "GET /api/attacker/progress",
         "GET /api/support/overview",
         "GET /api/stream",
+        "POST /api/auth/register",
+        "POST /api/auth/login",
         "GET /docs",
     ]

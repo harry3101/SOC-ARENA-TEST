@@ -1,4 +1,11 @@
-import { API_BASE_URL, API_TIMEOUT_MS, GET_CACHE_TTL_MS } from "@/lib/config";
+import {
+  API_BASE_URL,
+  API_TIMEOUT_MS,
+  AUTH_SESSION_STORAGE_KEY,
+  AUTH_TOKEN_STORAGE_KEY,
+  GET_CACHE_TTL_MS,
+  PARTICIPANT_STORAGE_KEY,
+} from "@/lib/config";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -12,7 +19,10 @@ export class ApiError extends Error {
   }
 }
 
-function describeErrorPayload(payload: unknown): string | null {
+const getCache = new Map<string, { expiresAt: number; value: unknown }>();
+const inflightGets = new Map<string, Promise<unknown>>();
+
+export function describeErrorPayloadSafe(payload: unknown): string | null {
   if (!payload) return null;
   if (typeof payload === "string") return payload;
   if (typeof payload === "object") {
@@ -41,6 +51,27 @@ function describeErrorPayload(payload: unknown): string | null {
   return null;
 }
 
+function readBearerToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function clearLocalAuthOnUnauthorized(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    window.localStorage.removeItem(PARTICIPANT_STORAGE_KEY);
+  } catch {
+    // Ignore storage failures.
+  }
+  getCache.clear();
+}
+
 async function parseBody(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return null;
@@ -54,6 +85,7 @@ async function parseBody(response: Response): Promise<unknown> {
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  const token = readBearerToken();
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -61,6 +93,7 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
       headers: {
         Accept: "application/json",
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...init?.headers,
       },
       signal: controller.signal,
@@ -68,9 +101,18 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
 
     const payload = await parseBody(response);
 
+    if (response.status === 401) {
+      clearLocalAuthOnUnauthorized();
+      throw new ApiError(
+        describeErrorPayloadSafe(payload) ?? "Not authenticated",
+        401,
+        payload,
+      );
+    }
+
     if (!response.ok) {
       throw new ApiError(
-        describeErrorPayload(payload) ??
+        describeErrorPayloadSafe(payload) ??
           `Request failed with status ${response.status}.`,
         response.status,
         payload,
@@ -99,9 +141,6 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
     window.clearTimeout(timeout);
   }
 }
-
-const getCache = new Map<string, { expiresAt: number; value: unknown }>();
-const inflightGets = new Map<string, Promise<unknown>>();
 
 export interface GetOptions {
   force?: boolean;

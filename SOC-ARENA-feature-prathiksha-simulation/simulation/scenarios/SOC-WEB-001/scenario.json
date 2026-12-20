@@ -1,4 +1,4 @@
-﻿{
+{
   "scenario_id": "SOC-WEB-001",
   "title": "Web Application Command Injection",
   "description": "Investigate HTTP access logs and command execution telemetry resulting from web application parameter exploitation.",

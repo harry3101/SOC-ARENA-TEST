@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from app.api import (
+    auth,
     events,
     leaderboard,
     ops,
@@ -66,6 +67,19 @@ async def lifespan(_app: FastAPI):
         from app.services.ops_service import hydrate_ops_from_database
 
         if supabase_enabled():
+            from app.db.catalog import hydrate_all, publish_all
+            from app.services.simulation_service import ensure_event_data
+            from app.core.paths import list_scenario_ids
+
+            events_by_scenario = {}
+            for scenario_id in list_scenario_ids():
+                try:
+                    events_by_scenario[scenario_id] = ensure_event_data(scenario_id)
+                except Exception:
+                    logger.exception("Could not load events for %s before DB publish", scenario_id)
+            published = publish_all(events_by_scenario)
+            hydrate_all()
+            logger.warning("Published catalog to Supabase | %s", published)
             loaded_ops = hydrate_ops_from_database()
             logger.warning(
                 "Hydrated ops state from Supabase | scenarios=%s", loaded_ops
@@ -121,6 +135,7 @@ for router in (
     support.router,
     ops.router,
     stream.router,
+    auth.router,
 ):
     app.include_router(router, prefix="/api")
 

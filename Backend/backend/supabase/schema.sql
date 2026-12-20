@@ -186,7 +186,7 @@ create table if not exists public.submissions (
   normalized_answer jsonb,
   answer jsonb,
   correct boolean not null default false,
-  points_awarded integer not null default 0 check (points_awarded >= 0),
+  points_awarded integer not null default 0,
   submitted_at timestamptz not null default timezone('utc', now()),
   evaluated_at timestamptz not null default timezone('utc', now()),
   report jsonb not null default '{}'::jsonb,
@@ -209,7 +209,7 @@ create table if not exists public.completed_questions (
   participant_id text not null
     references public.participants (participant_id) on delete cascade,
   question_id text not null,
-  points_awarded integer not null default 0 check (points_awarded >= 0),
+  points_awarded integer not null default 0,
   completed_at timestamptz not null default timezone('utc', now()),
   primary key (scenario_id, participant_id, question_id),
   constraint completed_questions_question_fk
@@ -224,7 +224,7 @@ create table if not exists public.scores (
     references public.participants (participant_id) on delete cascade,
   scenario_id text not null
     references public.scenarios (scenario_id) on delete cascade,
-  total_points integer not null default 0 check (total_points >= 0),
+  total_points integer not null default 0,
   correct_answers integer not null default 0 check (correct_answers >= 0),
   incorrect_answers integer not null default 0 check (incorrect_answers >= 0),
   updated_at timestamptz not null default timezone('utc', now()),

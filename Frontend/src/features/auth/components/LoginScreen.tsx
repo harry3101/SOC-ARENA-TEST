@@ -3,19 +3,18 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
-  Fingerprint,
   KeyRound,
   LockKeyhole,
+  Mail,
   Radio,
   ShieldCheck,
   Siren,
   Trophy,
+  UserRound,
   Users,
 } from "lucide-react";
 
 import { useAuth } from "@/app/providers/auth-context";
-import { readStoredParticipantId } from "@/features/auth/services/authService";
-import { PARTICIPANT_ACCESS_KEY } from "@/lib/config";
 
 function BrandMark() {
   return (
@@ -29,7 +28,7 @@ function BrandMark() {
           SOC ARENA
         </p>
         <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-arena-dim">
-          Participant access
+          JWT participant access
         </p>
       </div>
     </div>
@@ -37,23 +36,35 @@ function BrandMark() {
 }
 
 export function LoginScreen() {
-  const { login } = useAuth();
+  const { login, register } = useAuth();
   const formId = useId();
-  const [teamName, setTeamName] = useState("");
-  const [participantId, setParticipantId] = useState(
-    () => readStoredParticipantId() ?? "",
-  );
-  const [accessKey, setAccessKey] = useState("");
-  const [showKey, setShowKey] = useState(false);
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [loginValue, setLoginValue] = useState("");
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-
-    const result = login({ teamName, participantId, accessKey });
-    if (!result.ok) {
-      setError(result.error);
+    setBusy(true);
+    try {
+      const result =
+        mode === "login"
+          ? await login({ login: loginValue, password })
+          : await register({
+              username,
+              email,
+              password,
+              displayName: displayName || undefined,
+            });
+      if (!result.ok) setError(result.error);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -74,8 +85,9 @@ export function LoginScreen() {
               Defend the network.
             </h1>
             <p className="mt-3 max-w-md text-sm leading-6 text-arena-muted">
-              Work the active attack, follow the threat storyline, and submit
-              backend-verified flags while the event is live.
+              Sign in with your own account. Progress, events, and scoring stay
+              isolated per user — two analysts never share the same simulator
+              session.
             </p>
           </div>
 
@@ -84,7 +96,7 @@ export function LoginScreen() {
               { icon: <Radio className="h-4 w-4" />, label: "Live telemetry" },
               { icon: <Siren className="h-4 w-4" />, label: "Attacker progression" },
               { icon: <Trophy className="h-4 w-4" />, label: "Verified scoring" },
-              { icon: <Users className="h-4 w-4" />, label: "Team mission control" },
+              { icon: <Users className="h-4 w-4" />, label: "Per-user isolation" },
             ].map((item) => (
               <div
                 key={item.label}
@@ -98,8 +110,8 @@ export function LoginScreen() {
 
           <p className="mt-8 flex items-start gap-2 border-t border-arena-border-soft pt-4 text-[10px] leading-5 text-arena-dim">
             <LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0 text-arena-accent" />
-            The session gate is stored locally in this browser. Scoring, flags, and
-            participant data remain authoritative on the SOC Arena API.
+            Accounts and passwords are stored in the SOC Arena database. JWT
+            access tokens authorize every simulator API call.
           </p>
         </section>
 
@@ -110,92 +122,164 @@ export function LoginScreen() {
 
           <div className="mt-6 lg:mt-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-arena-accent">
-              Participant login
+              {mode === "login" ? "Participant login" : "Create account"}
             </p>
             <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-arena-text">
-              Join the mission
+              {mode === "login" ? "Join the mission" : "Register for the arena"}
             </h2>
             <p className="mt-1.5 text-xs leading-5 text-arena-muted">
-              Use the team name, participant ID, and access key issued for this
-              event. Your session stays active for 12 hours.
+              {mode === "login"
+                ? "Use your username or email and password. Your JWT session lasts up to 24 hours."
+                : "Choose a unique username. Your simulator progress will only belong to this account."}
             </p>
           </div>
 
+          <div className="mt-4 flex gap-2 rounded-lg border border-arena-border-soft bg-arena-bg/40 p-1">
+            <button
+              type="button"
+              className={`flex-1 rounded-md px-3 py-2 text-xs font-medium transition ${
+                mode === "login"
+                  ? "bg-arena-accent/15 text-arena-accent"
+                  : "text-arena-muted hover:text-arena-text"
+              }`}
+              onClick={() => {
+                setMode("login");
+                setError(null);
+              }}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              className={`flex-1 rounded-md px-3 py-2 text-xs font-medium transition ${
+                mode === "register"
+                  ? "bg-arena-accent/15 text-arena-accent"
+                  : "text-arena-muted hover:text-arena-text"
+              }`}
+              onClick={() => {
+                setMode("register");
+                setError(null);
+              }}
+            >
+              Register
+            </button>
+          </div>
+
           <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
-            <div>
-              <label
-                htmlFor={`${formId}-team`}
-                className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
-              >
-                <Users className="h-3.5 w-3.5 text-arena-accent" />
-                Team name
-              </label>
-              <input
-                id={`${formId}-team`}
-                name="teamName"
-                className="field"
-                value={teamName}
-                onChange={(event) => setTeamName(event.target.value)}
-                placeholder="Blue Team Alpha"
-                autoComplete="organization"
-                maxLength={60}
-                required
-              />
-            </div>
+            {mode === "login" ? (
+              <div>
+                <label
+                  htmlFor={`${formId}-login`}
+                  className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
+                >
+                  <UserRound className="h-3.5 w-3.5 text-arena-accent" />
+                  Username or email
+                </label>
+                <input
+                  id={`${formId}-login`}
+                  name="login"
+                  className="field"
+                  value={loginValue}
+                  onChange={(event) => setLoginValue(event.target.value)}
+                  placeholder="analyst01 or you@example.com"
+                  autoComplete="username"
+                  required
+                />
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label
+                    htmlFor={`${formId}-username`}
+                    className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
+                  >
+                    <UserRound className="h-3.5 w-3.5 text-arena-accent" />
+                    Username
+                  </label>
+                  <input
+                    id={`${formId}-username`}
+                    name="username"
+                    className="field font-mono"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    placeholder="analyst01"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor={`${formId}-email`}
+                    className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-arena-accent" />
+                    Email
+                  </label>
+                  <input
+                    id={`${formId}-email`}
+                    name="email"
+                    type="email"
+                    className="field"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor={`${formId}-display`}
+                    className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
+                  >
+                    <Users className="h-3.5 w-3.5 text-arena-accent" />
+                    Display name (optional)
+                  </label>
+                  <input
+                    id={`${formId}-display`}
+                    name="displayName"
+                    className="field"
+                    value={displayName}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                    placeholder="Blue Team Alpha"
+                    maxLength={60}
+                  />
+                </div>
+              </>
+            )}
 
             <div>
               <label
-                htmlFor={`${formId}-participant`}
-                className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
-              >
-                <Fingerprint className="h-3.5 w-3.5 text-arena-accent" />
-                Participant ID
-              </label>
-              <input
-                id={`${formId}-participant`}
-                name="participantId"
-                className="field font-mono"
-                value={participantId}
-                onChange={(event) => setParticipantId(event.target.value)}
-                placeholder="analyst-01"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-              />
-              <p className="mt-1.5 text-[10px] leading-4 text-arena-dim">
-                Use the ID registered by the event administrator. Lowercase letters,
-                numbers, dashes, and underscores only.
-              </p>
-            </div>
-
-            <div>
-              <label
-                htmlFor={`${formId}-access-key`}
+                htmlFor={`${formId}-password`}
                 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
               >
                 <KeyRound className="h-3.5 w-3.5 text-arena-accent" />
-                Access key
+                Password
               </label>
               <div className="relative">
                 <input
-                  id={`${formId}-access-key`}
-                  name="accessKey"
+                  id={`${formId}-password`}
+                  name="password"
                   className="field pr-11"
-                  type={showKey ? "text" : "password"}
-                  value={accessKey}
-                  onChange={(event) => setAccessKey(event.target.value)}
-                  placeholder="Shared event access key"
-                  autoComplete="current-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="At least 8 characters"
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
+                  minLength={8}
                   required
                 />
                 <button
                   type="button"
-                  onClick={() => setShowKey((current) => !current)}
+                  onClick={() => setShowPassword((current) => !current)}
                   className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-lg text-arena-dim transition-colors hover:text-arena-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-accent/40"
-                  aria-label={showKey ? "Hide access key" : "Show access key"}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showKey ? (
+                  {showPassword ? (
                     <EyeOff className="h-4 w-4" />
                   ) : (
                     <Eye className="h-4 w-4" />
@@ -213,16 +297,14 @@ export function LoginScreen() {
               </p>
             ) : null}
 
-            <button type="submit" className="btn-primary w-full">
-              Enter arena
+            <button type="submit" className="btn-primary w-full" disabled={busy}>
+              {busy
+                ? "Please wait…"
+                : mode === "login"
+                  ? "Enter arena"
+                  : "Create account"}
               <ArrowRight className="h-4 w-4" />
             </button>
-
-            <p className="rounded-lg border border-arena-border-soft bg-arena-bg/40 px-3 py-2.5 text-[10px] leading-5 text-arena-dim">
-              {PARTICIPANT_ACCESS_KEY
-                ? "The access key is checked against the configured event key. This is a client-side gate, not backend authentication."
-                : "Local event mode: any non-empty access key is accepted. Set VITE_PARTICIPANT_ACCESS_KEY to require a shared event key."}
-            </p>
           </form>
         </section>
       </div>

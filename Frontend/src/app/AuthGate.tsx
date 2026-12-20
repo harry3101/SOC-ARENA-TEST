@@ -1,12 +1,19 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { useAuth } from "@/app/providers/auth-context";
+import { getAccessToken } from "@/features/auth/services/authService";
 import { LoginScreen } from "@/features/auth/components/LoginScreen";
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
 
-  if (!isAuthenticated) {
+  useEffect(() => {
+    if (isAuthenticated && !getAccessToken()) {
+      logout();
+    }
+  }, [isAuthenticated, logout]);
+
+  if (!isAuthenticated || !getAccessToken()) {
     return <LoginScreen />;
   }
 

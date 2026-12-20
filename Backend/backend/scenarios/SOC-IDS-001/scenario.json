@@ -1,7 +1,7 @@
 {
   "scenario_id": "SOC-IDS-001",
   "title": "5-Phase Cyber Kill Chain: IDS Compromise & Lateral Pivot",
-  "description": "Investigate a strict sequential kill chain that begins with PowerShell scripting automation, compromises an Intrusion Detection System, pivots into internal and application/database tiers, and ends in a data exfiltration attempt.",
+  "description": "5-phase hybrid SOC challenge storyline aligned with SOC_Arena_Hackathon_Attack_Chains___Developer_Guide.pdf: (1) Phishing-to-Session Hijack, (2) Exposed Service-to-Lateral Pivot, (3) Secret Staging-to-Encoded Payload with /evidence/backup_helper.conf, (4) Command Tunnel-to-Encrypted Artifact with /evidence/sync_decoder.py keyed from Attack 3, and (5) Data Exfiltration-to-Service Disruption with service-stop triage and host isolation.",
   "difficulty": "Medium",
   "category": "IDS & Network Intrusion",
   "version": "2.0",

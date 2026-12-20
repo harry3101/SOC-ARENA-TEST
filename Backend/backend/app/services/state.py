@@ -36,6 +36,7 @@ class ArenaState:
         self.evaluator_events: dict[str, list[dict[str, Any]]] = {}
         self.event_arrivals: dict[str, list[str]] = {}
         self.question_context: dict[str, str] = {}
+        self.optional_unlocked: dict[tuple[str, str], set[str]] = {}
         self.active_scenario_id = DEFAULT_SCENARIO_ID
         # SSE subscriber queues hold preformatted event frames (str).
         self.streams: dict[str, set[asyncio.Queue[str]]] = {}
@@ -59,6 +60,9 @@ class ArenaState:
 
     def completed_for(self, scenario_id: str, participant_id: str) -> set[str]:
         return self.completed.setdefault((scenario_id, participant_id), set())
+
+    def optional_unlocked_for(self, scenario_id: str, participant_id: str) -> set[str]:
+        return self.optional_unlocked.setdefault((scenario_id, participant_id), set())
 
 
 state = ArenaState()

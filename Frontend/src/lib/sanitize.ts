@@ -10,6 +10,7 @@ const SENSITIVE_KEY_PATTERNS = [
   /^labels?$/i,
   /^label[_-]?name$/i,
   /^classification$/i,
+  /^traffic[_-]?class$/i,
   /suspicion/i,
   /suspicious/i,
   /malicious/i,

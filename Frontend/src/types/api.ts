@@ -33,6 +33,10 @@ export interface Question {
   order: number;
   answerFields: AnswerField[];
   phaseId?: string;
+  optional: boolean;
+  locked: boolean;
+  negativeMarkPoints: number;
+  freeAttempts: number;
   raw: Record<string, unknown>;
 }
 

@@ -15,6 +15,8 @@ import {
   type StreamStatus,
 } from "@/app/providers/arena-context";
 import { useOps } from "@/app/providers/ops-context";
+import { useAuth } from "@/app/providers/auth-context";
+import { getAccessToken } from "@/features/auth/services/authService";
 import {
   API_BASE_URL,
   PARTICIPANT_STORAGE_KEY,
@@ -63,17 +65,7 @@ function compareEvents(left: EventRecord, right: EventRecord): number {
   return left.id.localeCompare(right.id);
 }
 
-export const DEFAULT_PARTICIPANT_ID = "analyst-01";
-
-function readStoredParticipant(): string {
-  if (typeof window === "undefined") return DEFAULT_PARTICIPANT_ID;
-  try {
-    const stored = window.localStorage.getItem(PARTICIPANT_STORAGE_KEY);
-    return stored?.trim().toLowerCase() || DEFAULT_PARTICIPANT_ID;
-  } catch {
-    return DEFAULT_PARTICIPANT_ID;
-  }
-}
+export const DEFAULT_PARTICIPANT_ID = "";
 
 function persistParticipant(participantId: string): void {
   if (typeof window === "undefined") return;
@@ -85,10 +77,11 @@ function persistParticipant(participantId: string): void {
 }
 
 export function ArenaProvider({ children }: { children: ReactNode }) {
+  const { session } = useAuth();
   const { state: opsState } = useOps();
   const activeOpsPhase = opsState.activePhase;
   const [participantId, setParticipantIdState] = useState<string>(
-    readStoredParticipant,
+    () => session?.participantId ?? "",
   );
 
   const setParticipantId = useCallback((next: string) => {
@@ -99,6 +92,13 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       current === normalized ? current : normalized,
     );
   }, []);
+
+  useEffect(() => {
+    if (!session?.participantId) return;
+    if (session.participantId !== participantId) {
+      setParticipantId(session.participantId);
+    }
+  }, [participantId, session?.participantId, setParticipantId]);
 
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [scenarioStatus, setScenarioStatus] = useState<LoadStatus>("idle");
@@ -517,9 +517,16 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    const token = getAccessToken();
+    if (!token || !participantId) {
+      setStreamStatus("closed");
+      setStreamError("Sign in to open the live stream.");
+      return;
+    }
+
     const url = `${API_BASE_URL}/api/stream?scenario_id=${encodeURIComponent(
       SCENARIO_ID,
-    )}`;
+    )}&token=${encodeURIComponent(token)}`;
     const source = new EventSource(url);
     let disposed = false;
 
@@ -592,6 +599,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     loadProgress,
     loadQuestions,
     markOnline,
+    participantId,
   ]);
 
   // Light simulation clock sync. When SSE is healthy, poll slowly so ~500

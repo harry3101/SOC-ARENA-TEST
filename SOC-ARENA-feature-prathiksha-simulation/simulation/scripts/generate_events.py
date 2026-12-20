@@ -24,8 +24,8 @@ def main():
             "  - SOC-TEST-001: Suspicious PowerShell execution on WS-014 (Phase 1, 20 events)\n"
             "  - SOC-AI-001:   AI meeting bot prompt injection on AI-AGENT-NODE01 (Phase 1, 18 events)\n"
             "  - SOC-WEB-001:  Web command injection on WEB-SRV-01 (Phase 1, 16 events)\n"
-            "  - SOC-IDS-001:  5-Phase cyber kill chain; generates the Phase 2 scored challenge (20 events)\n"
-            "                  (Note: Phases 1 and 3-5 telemetry definitions are in scenarios/SOC-IDS-001/phases/)"
+            "  - SOC-IDS-001:  5-Phase Hybrid Attack Chains (500 events total, 85% benign);\n"
+            "                  exports Phase 2 active outputs (100 events: Exposed Service-to-Lateral Pivot)"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

@@ -1,6 +1,11 @@
 from fastapi import APIRouter, HTTPException, Query
 
-from app.core.config import DEFAULT_PARTICIPANT_ID, DEFAULT_SCENARIO_ID
+from app.core.config import (
+    DEFAULT_PARTICIPANT_ID,
+    DEFAULT_SCENARIO_ID,
+    FREE_ATTEMPTS_PER_QUESTION,
+)
+from app.services.question_scoring import negative_mark_points
 from app.db import arena_repository
 from app.models.schemas import Hint, Question, SubmissionResult, SubmitAnswerRequest
 from app.services.grading_service import grade_answer
@@ -9,6 +14,7 @@ from app.services.progress_service import get_progress
 from app.services.scenario_service import (
     get_hints,
     get_questions,
+    refresh_optional_unlocks,
     resolve_active_question_scenario,
     resolve_question_scenario,
 )
@@ -16,6 +22,42 @@ from app.services.state import state
 from app.stream import publish
 
 router = APIRouter(tags=["questions"])
+
+
+def _submission_message(
+    *,
+    correct: bool,
+    was_completed: bool,
+    attempt_number: int,
+    negative_marking: bool,
+    penalty: int,
+) -> str:
+    if was_completed:
+        return "This question is already complete."
+    remaining_free = max(0, FREE_ATTEMPTS_PER_QUESTION - attempt_number)
+    if correct and negative_marking:
+        return (
+            f"Correct answer. Attempt {attempt_number} is past the "
+            f"{FREE_ATTEMPTS_PER_QUESTION} free attempts, so "
+            f"{penalty} points were deducted."
+        )
+    if correct:
+        return "Correct answer."
+    if negative_marking:
+        return (
+            f"That answer is not correct. Attempt {attempt_number} incurred "
+            f"a {penalty}-point penalty."
+        )
+    if remaining_free:
+        noun = "attempt" if remaining_free == 1 else "attempts"
+        return (
+            f"That answer is not correct yet. {remaining_free} free {noun} left."
+        )
+    if penalty <= 0:
+        return "That answer is not correct yet."
+    return (
+        "That answer is not correct yet. Further attempts incur negative marking."
+    )
 
 
 @router.get("/questions", response_model=list[Question])
@@ -74,12 +116,37 @@ async def submit(
             for item in get_questions(scenario_id, request.participant_id)
             if item["id"] == question_id
         )
+        if question.get("locked"):
+            raise HTTPException(
+                status_code=423,
+                detail=(
+                    "Optional question is locked. Solve every other question "
+                    "in this phase while time remains to unlock it."
+                ),
+            )
         correct, report = grade_answer(
             scenario_id, question_id, request.answer
         )
         completed = state.completed_for(scenario_id, request.participant_id)
         was_completed = question_id in completed
-        points_awarded = question["points"] if correct and not was_completed else 0
+        prior_attempts = sum(
+            1
+            for item in state.submissions_for(scenario_id, request.participant_id)
+            if item.get("question_id") == question_id
+        )
+        attempt_number = prior_attempts + 1
+        penalty = negative_mark_points(question)
+        negative_marking = (
+            not was_completed
+            and attempt_number > FREE_ATTEMPTS_PER_QUESTION
+            and penalty > 0
+        )
+        if was_completed:
+            points_awarded = 0
+        else:
+            points_awarded = int(question["points"]) if correct else 0
+            if negative_marking:
+                points_awarded -= penalty
 
         arena_repository.append_submission(
             state,
@@ -99,6 +166,7 @@ async def submit(
                 question_id=question_id,
                 points_awarded=points_awarded,
             )
+            refresh_optional_unlocks(scenario_id, request.participant_id)
 
         progress = get_progress(scenario_id, request.participant_id)
         result = {
@@ -107,13 +175,21 @@ async def submit(
             "total_score": progress["total_score"],
             "question_completed": question_id
             in state.completed_for(scenario_id, request.participant_id),
-            "message": (
-                "Correct answer." if correct else "That answer is not correct yet."
+            "message": _submission_message(
+                correct=correct,
+                was_completed=was_completed,
+                attempt_number=attempt_number,
+                negative_marking=negative_marking,
+                penalty=penalty,
             ),
             "raw": {
                 **report,
                 "already_completed": was_completed,
                 "participant_id": request.participant_id,
+                "attempt_number": attempt_number,
+                "free_attempts": FREE_ATTEMPTS_PER_QUESTION,
+                "negative_marking": negative_marking,
+                "negative_mark_points": penalty if negative_marking else 0,
             },
         }
         await publish(

@@ -15,6 +15,7 @@ export interface OpsContextValue {
   backendSync: boolean;
   startPhase: (phaseId: number) => void;
   pausePhase: (phaseId: number) => void;
+  restartPhase: (phaseId: number) => void;
   completePhase: (phaseId: number) => void;
   resetPhases: () => void;
   setGlobalLock: (locked: boolean) => void;

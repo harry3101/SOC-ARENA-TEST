@@ -1,252 +1,37 @@
 [
   {
-    "question_id": "P01-Q001",
-    "phase_id": "PHASE-01",
-    "prompt": "Which workstation established the initial foothold during the first stage of the intrusion?",
-    "description": "Identify the starting endpoint host from process creation telemetry.",
+    "question_id": "Q001",
+    "prompt": "What is the destination IP address of the Intrusion Detection System (IDS) sensor accessed via SSH from the initial foothold host WS-014?",
+    "description": "Inspect network connection events originating from the initial foothold workstation to identify the remote sensor IP.",
     "answer_type": "string",
-    "difficulty": "Easy",
-    "points": 10,
-    "order": 1
+    "difficulty": "Easy"
   },
   {
-    "question_id": "P01-Q002",
-    "phase_id": "PHASE-01",
-    "prompt": "Which scripting interpreter was executed on WS-014 during the initial activity?",
-    "description": "Identify the script host process launched on the workstation.",
+    "question_id": "Q002",
+    "prompt": "What username was used to authenticate to the IDS sensor via SSH?",
+    "description": "Analyze authentication telemetry on the IDS sensor to identify the account used for remote access.",
     "answer_type": "string",
-    "difficulty": "Easy",
-    "points": 10,
-    "order": 2
+    "difficulty": "Easy"
   },
   {
-    "question_id": "P01-Q003",
-    "phase_id": "PHASE-01",
-    "prompt": "Which user account context executed the initial script on WS-014?",
-    "description": "Review process ownership and session user fields.",
+    "question_id": "Q003",
+    "prompt": "What command line was executed by the user on the IDS sensor to locate the alert rule before modifying it?",
+    "description": "Review process creation events on IDS-SENSOR-01 for rule inspection commands.",
     "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 3
+    "difficulty": "Medium"
   },
   {
-    "question_id": "P01-Q004",
-    "phase_id": "PHASE-01",
-    "prompt": "Which parent process spawned the scripting interpreter on WS-014?",
-    "description": "Trace parent-child process lineage in endpoint logs.",
+    "question_id": "Q004",
+    "prompt": "Which threshold configuration file on the IDS sensor was modified to suppress detection alerts?",
+    "description": "Examine file modification telemetry on the sensor to identify changes to alert threshold and suppression settings.",
     "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 4
+    "difficulty": "Medium"
   },
   {
-    "question_id": "P01-Q005",
-    "phase_id": "PHASE-01",
-    "prompt": "What local credential access or outbound network activity followed the initial script execution?",
-    "description": "Correlate initial script launch with subsequent file and network telemetry.",
+    "question_id": "Q005",
+    "prompt": "What command was executed to reload the Suricata IDS service rules without restarting the entire daemon?",
+    "description": "Trace management commands executed to apply the modified rule configuration.",
     "answer_type": "string",
-    "difficulty": "Hard",
-    "points": 10,
-    "order": 5
-  },
-  {
-    "question_id": "P02-Q001",
-    "phase_id": "PHASE-02",
-    "prompt": "What is the destination IP address of the IDS sensor accessed via SSH from WS-014?",
-    "description": "Inspect outbound port 22 network connection logs from the initial workstation.",
-    "answer_type": "string",
-    "difficulty": "Easy",
-    "points": 10,
-    "order": 6
-  },
-  {
-    "question_id": "P02-Q002",
-    "phase_id": "PHASE-02",
-    "prompt": "What username was used to authenticate to IDS-SENSOR-01 via SSH?",
-    "description": "Analyze SSH authentication telemetry on the IDS sensor.",
-    "answer_type": "string",
-    "difficulty": "Easy",
-    "points": 10,
-    "order": 7
-  },
-  {
-    "question_id": "P02-Q003",
-    "phase_id": "PHASE-02",
-    "prompt": "What command line was executed on IDS-SENSOR-01 to locate the alert rule before modifying it?",
-    "description": "Review process creation logs on IDS-SENSOR-01 for rule inspection commands.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 8
-  },
-  {
-    "question_id": "P02-Q004",
-    "phase_id": "PHASE-02",
-    "prompt": "Which threshold configuration file on IDS-SENSOR-01 was modified to suppress detection alerts?",
-    "description": "Examine file modification events on the sensor for alert suppression changes.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 9
-  },
-  {
-    "question_id": "P02-Q005",
-    "phase_id": "PHASE-02",
-    "prompt": "What command was executed to reload the IDS ruleset without restarting the entire daemon?",
-    "description": "Trace service and rule reload commands executed on IDS-SENSOR-01.",
-    "answer_type": "string",
-    "difficulty": "Hard",
-    "points": 10,
-    "order": 10
-  },
-  {
-    "question_id": "P03-Q001",
-    "phase_id": "PHASE-03",
-    "prompt": "Which internal server received the SSH connection originating from IDS-SENSOR-01?",
-    "description": "Identify the target hostname and IP address in the internal server segment.",
-    "answer_type": "string",
-    "difficulty": "Easy",
-    "points": 10,
-    "order": 11
-  },
-  {
-    "question_id": "P03-Q002",
-    "phase_id": "PHASE-03",
-    "prompt": "What username authenticated to SRV-INT-01 from 10.20.1.50?",
-    "description": "Review remote authentication records on SRV-INT-01.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 12
-  },
-  {
-    "question_id": "P03-Q003",
-    "phase_id": "PHASE-03",
-    "prompt": "What network service and destination port were targeted during the lateral pivot into SRV-INT-01?",
-    "description": "Inspect outbound and inbound network connection metadata.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 13
-  },
-  {
-    "question_id": "P03-Q004",
-    "phase_id": "PHASE-03",
-    "prompt": "What shell process was spawned on SRV-INT-01 immediately following successful authentication?",
-    "description": "Trace post-authentication process lineage on SRV-INT-01.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 14
-  },
-  {
-    "question_id": "P03-Q005",
-    "phase_id": "PHASE-03",
-    "prompt": "What privileged command was executed via sudo on SRV-INT-01 to modify administrative group membership?",
-    "description": "Correlate sudo process creation and group modification telemetry on SRV-INT-01.",
-    "answer_type": "string",
-    "difficulty": "Hard",
-    "points": 10,
-    "order": 15
-  },
-  {
-    "question_id": "P04-Q001",
-    "phase_id": "PHASE-04",
-    "prompt": "What database server IP address was accessed from SRV-INT-01?",
-    "description": "Identify the target database host connected to from 10.20.2.10.",
-    "answer_type": "string",
-    "difficulty": "Easy",
-    "points": 10,
-    "order": 16
-  },
-  {
-    "question_id": "P04-Q002",
-    "phase_id": "PHASE-04",
-    "prompt": "Which database account authenticated to DB-SRV-01 from SRV-INT-01?",
-    "description": "Review database authentication telemetry on DB-SRV-01.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 17
-  },
-  {
-    "question_id": "P04-Q003",
-    "phase_id": "PHASE-04",
-    "prompt": "What protocol and destination port carried the database connection between SRV-INT-01 and DB-SRV-01?",
-    "description": "Check internal network telemetry between the two hosts.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 18
-  },
-  {
-    "question_id": "P04-Q004",
-    "phase_id": "PHASE-04",
-    "prompt": "What SQL statement was executed by the database account to export records on DB-SRV-01?",
-    "description": "Inspect database query logs for bulk export statements.",
-    "answer_type": "string",
-    "difficulty": "Hard",
-    "points": 10,
-    "order": 19
-  },
-  {
-    "question_id": "P04-Q005",
-    "phase_id": "PHASE-04",
-    "prompt": "Where was the exported file written on DB-SRV-01, and what utility transferred it to SRV-INT-01?",
-    "description": "Correlate database file creation logs with remote file transfer events.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 20
-  },
-  {
-    "question_id": "P05-Q001",
-    "phase_id": "PHASE-05",
-    "prompt": "On which host was the exported customer data archived and staged prior to exfiltration?",
-    "description": "Identify the host where collected data was staged prior to egress.",
-    "answer_type": "string",
-    "difficulty": "Easy",
-    "points": 10,
-    "order": 21
-  },
-  {
-    "question_id": "P05-Q002",
-    "phase_id": "PHASE-05",
-    "prompt": "What full tar command and archive file path were used to compress the exported customer data on SRV-INT-01?",
-    "description": "Identify local archive or staging activity preceding transfer.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 22
-  },
-  {
-    "question_id": "P05-Q003",
-    "phase_id": "PHASE-05",
-    "prompt": "Which process or utility was executed on SRV-INT-01 to upload the staged archive externally?",
-    "description": "Identify the process or utility involved in staging or sending data.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 23
-  },
-  {
-    "question_id": "P05-Q004",
-    "phase_id": "PHASE-05",
-    "prompt": "What external destination IP address, port, and upload URL were targeted during the outbound transfer?",
-    "description": "Identify the outbound connection tied to the exfiltration attempt.",
-    "answer_type": "string",
-    "difficulty": "Medium",
-    "points": 10,
-    "order": 24
-  },
-  {
-    "question_id": "P05-Q005",
-    "phase_id": "PHASE-05",
-    "prompt": "How do the file creation and process termination logs confirm the full archive was exfiltrated, including the exact byte count sent?",
-    "description": "Correlate local staging artifacts with outbound network transfers to confirm exfiltration.",
-    "answer_type": "string",
-    "difficulty": "Hard",
-    "points": 10,
-    "order": 25
+    "difficulty": "Medium"
   }
 ]

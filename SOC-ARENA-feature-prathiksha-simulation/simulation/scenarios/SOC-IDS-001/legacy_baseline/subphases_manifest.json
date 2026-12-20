@@ -1,0 +1,888 @@
+{
+  "scenario_id": "SOC-IDS-001",
+  "total_events": 100,
+  "phases": {
+    "PHASE-01": {
+      "stage": "PHASE-01",
+      "subphases": [
+        {
+          "subphase_id": "INITIAL_ACCESS",
+          "subphase_title": "Initial Access",
+          "file": "PHASE-01/01-INITIAL_ACCESS.json",
+          "event_count": 3,
+          "event_ids": [
+            "EVT-0101",
+            "EVT-0102",
+            "EVT-0103"
+          ]
+        },
+        {
+          "subphase_id": "RECON",
+          "subphase_title": "Reconnaissance",
+          "file": "PHASE-01/02-RECON.json",
+          "event_count": 10,
+          "event_ids": [
+            "EVT-0104",
+            "EVT-0105",
+            "EVT-0106",
+            "EVT-0107",
+            "EVT-0108",
+            "EVT-0109",
+            "EVT-0113",
+            "EVT-0116",
+            "EVT-0117",
+            "EVT-0118"
+          ]
+        },
+        {
+          "subphase_id": "EXECUTION",
+          "subphase_title": "Execution",
+          "file": "PHASE-01/03-EXECUTION.json",
+          "event_count": 7,
+          "event_ids": [
+            "EVT-0110",
+            "EVT-0111",
+            "EVT-0112",
+            "EVT-0114",
+            "EVT-0115",
+            "EVT-0119",
+            "EVT-0120"
+          ]
+        },
+        {
+          "subphase_id": "EXFILTRATION",
+          "subphase_title": "Exfiltration",
+          "file": "PHASE-01/04-EXFILTRATION.json",
+          "event_count": 0,
+          "event_ids": []
+        }
+      ]
+    },
+    "PHASE-02": {
+      "stage": "PHASE-02",
+      "subphases": [
+        {
+          "subphase_id": "INITIAL_ACCESS",
+          "subphase_title": "Initial Access",
+          "file": "PHASE-02/01-INITIAL_ACCESS.json",
+          "event_count": 6,
+          "event_ids": [
+            "EVT-1001",
+            "EVT-1004",
+            "EVT-1005",
+            "EVT-1006",
+            "EVT-1007",
+            "EVT-1008"
+          ]
+        },
+        {
+          "subphase_id": "RECON",
+          "subphase_title": "Reconnaissance",
+          "file": "PHASE-02/02-RECON.json",
+          "event_count": 8,
+          "event_ids": [
+            "EVT-1002",
+            "EVT-1003",
+            "EVT-1009",
+            "EVT-1010",
+            "EVT-1011",
+            "EVT-1012",
+            "EVT-1013",
+            "EVT-1014"
+          ]
+        },
+        {
+          "subphase_id": "EXECUTION",
+          "subphase_title": "Execution",
+          "file": "PHASE-02/03-EXECUTION.json",
+          "event_count": 6,
+          "event_ids": [
+            "EVT-1015",
+            "EVT-1016",
+            "EVT-1017",
+            "EVT-1018",
+            "EVT-1019",
+            "EVT-1020"
+          ]
+        },
+        {
+          "subphase_id": "EXFILTRATION",
+          "subphase_title": "Exfiltration",
+          "file": "PHASE-02/04-EXFILTRATION.json",
+          "event_count": 0,
+          "event_ids": []
+        }
+      ]
+    },
+    "PHASE-03": {
+      "stage": "PHASE-03",
+      "subphases": [
+        {
+          "subphase_id": "INITIAL_ACCESS",
+          "subphase_title": "Initial Access",
+          "file": "PHASE-03/01-INITIAL_ACCESS.json",
+          "event_count": 5,
+          "event_ids": [
+            "EVT-2001",
+            "EVT-2002",
+            "EVT-2003",
+            "EVT-2004",
+            "EVT-2005"
+          ]
+        },
+        {
+          "subphase_id": "RECON",
+          "subphase_title": "Reconnaissance",
+          "file": "PHASE-03/02-RECON.json",
+          "event_count": 10,
+          "event_ids": [
+            "EVT-2006",
+            "EVT-2007",
+            "EVT-2008",
+            "EVT-2009",
+            "EVT-2010",
+            "EVT-2011",
+            "EVT-2012",
+            "EVT-2013",
+            "EVT-2019",
+            "EVT-2020"
+          ]
+        },
+        {
+          "subphase_id": "EXECUTION",
+          "subphase_title": "Execution",
+          "file": "PHASE-03/03-EXECUTION.json",
+          "event_count": 5,
+          "event_ids": [
+            "EVT-2014",
+            "EVT-2015",
+            "EVT-2016",
+            "EVT-2017",
+            "EVT-2018"
+          ]
+        },
+        {
+          "subphase_id": "EXFILTRATION",
+          "subphase_title": "Exfiltration",
+          "file": "PHASE-03/04-EXFILTRATION.json",
+          "event_count": 0,
+          "event_ids": []
+        }
+      ]
+    },
+    "PHASE-04": {
+      "stage": "PHASE-04",
+      "subphases": [
+        {
+          "subphase_id": "INITIAL_ACCESS",
+          "subphase_title": "Initial Access",
+          "file": "PHASE-04/01-INITIAL_ACCESS.json",
+          "event_count": 4,
+          "event_ids": [
+            "EVT-3001",
+            "EVT-3002",
+            "EVT-3003",
+            "EVT-3004"
+          ]
+        },
+        {
+          "subphase_id": "RECON",
+          "subphase_title": "Reconnaissance",
+          "file": "PHASE-04/02-RECON.json",
+          "event_count": 10,
+          "event_ids": [
+            "EVT-3005",
+            "EVT-3006",
+            "EVT-3007",
+            "EVT-3008",
+            "EVT-3009",
+            "EVT-3016",
+            "EVT-3017",
+            "EVT-3018",
+            "EVT-3019",
+            "EVT-3020"
+          ]
+        },
+        {
+          "subphase_id": "EXECUTION",
+          "subphase_title": "Execution",
+          "file": "PHASE-04/03-EXECUTION.json",
+          "event_count": 6,
+          "event_ids": [
+            "EVT-3010",
+            "EVT-3011",
+            "EVT-3012",
+            "EVT-3013",
+            "EVT-3014",
+            "EVT-3015"
+          ]
+        },
+        {
+          "subphase_id": "EXFILTRATION",
+          "subphase_title": "Exfiltration",
+          "file": "PHASE-04/04-EXFILTRATION.json",
+          "event_count": 0,
+          "event_ids": []
+        }
+      ]
+    },
+    "PHASE-05": {
+      "stage": "PHASE-05",
+      "subphases": [
+        {
+          "subphase_id": "RECON",
+          "subphase_title": "Reconnaissance",
+          "file": "PHASE-05/01-RECON.json",
+          "event_count": 10,
+          "event_ids": [
+            "EVT-4001",
+            "EVT-4002",
+            "EVT-4003",
+            "EVT-4007",
+            "EVT-4008",
+            "EVT-4009",
+            "EVT-4010",
+            "EVT-4011",
+            "EVT-4012",
+            "EVT-4014"
+          ]
+        },
+        {
+          "subphase_id": "INITIAL_ACCESS",
+          "subphase_title": "Initial Access",
+          "file": "PHASE-05/02-INITIAL_ACCESS.json",
+          "event_count": 0,
+          "event_ids": []
+        },
+        {
+          "subphase_id": "EXECUTION",
+          "subphase_title": "Execution",
+          "file": "PHASE-05/03-EXECUTION.json",
+          "event_count": 8,
+          "event_ids": [
+            "EVT-4004",
+            "EVT-4005",
+            "EVT-4006",
+            "EVT-4013",
+            "EVT-4015",
+            "EVT-4016",
+            "EVT-4019",
+            "EVT-4020"
+          ]
+        },
+        {
+          "subphase_id": "EXFILTRATION",
+          "subphase_title": "Exfiltration",
+          "file": "PHASE-05/04-EXFILTRATION.json",
+          "event_count": 2,
+          "event_ids": [
+            "EVT-4017",
+            "EVT-4018"
+          ]
+        }
+      ]
+    }
+  },
+  "event_index": {
+    "EVT-0101": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-01/01-INITIAL_ACCESS.json"
+    },
+    "EVT-0102": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-01/01-INITIAL_ACCESS.json"
+    },
+    "EVT-0103": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-01/01-INITIAL_ACCESS.json"
+    },
+    "EVT-0104": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-01/02-RECON.json"
+    },
+    "EVT-0105": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-01/02-RECON.json"
+    },
+    "EVT-0106": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-01/02-RECON.json"
+    },
+    "EVT-0107": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-01/02-RECON.json"
+    },
+    "EVT-0108": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-01/02-RECON.json"
+    },
+    "EVT-0109": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-01/02-RECON.json"
+    },
+    "EVT-0113": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-01/02-RECON.json"
+    },
+    "EVT-0116": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-01/02-RECON.json"
+    },
+    "EVT-0117": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-01/02-RECON.json"
+    },
+    "EVT-0118": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-01/02-RECON.json"
+    },
+    "EVT-0110": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-01/03-EXECUTION.json"
+    },
+    "EVT-0111": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-01/03-EXECUTION.json"
+    },
+    "EVT-0112": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-01/03-EXECUTION.json"
+    },
+    "EVT-0114": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-01/03-EXECUTION.json"
+    },
+    "EVT-0115": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-01/03-EXECUTION.json"
+    },
+    "EVT-0119": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-01/03-EXECUTION.json"
+    },
+    "EVT-0120": {
+      "phase_id": "PHASE-01",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-01/03-EXECUTION.json"
+    },
+    "EVT-1001": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-02/01-INITIAL_ACCESS.json"
+    },
+    "EVT-1004": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-02/01-INITIAL_ACCESS.json"
+    },
+    "EVT-1005": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-02/01-INITIAL_ACCESS.json"
+    },
+    "EVT-1006": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-02/01-INITIAL_ACCESS.json"
+    },
+    "EVT-1007": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-02/01-INITIAL_ACCESS.json"
+    },
+    "EVT-1008": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-02/01-INITIAL_ACCESS.json"
+    },
+    "EVT-1002": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-02/02-RECON.json"
+    },
+    "EVT-1003": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-02/02-RECON.json"
+    },
+    "EVT-1009": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-02/02-RECON.json"
+    },
+    "EVT-1010": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-02/02-RECON.json"
+    },
+    "EVT-1011": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-02/02-RECON.json"
+    },
+    "EVT-1012": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-02/02-RECON.json"
+    },
+    "EVT-1013": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-02/02-RECON.json"
+    },
+    "EVT-1014": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-02/02-RECON.json"
+    },
+    "EVT-1015": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-02/03-EXECUTION.json"
+    },
+    "EVT-1016": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-02/03-EXECUTION.json"
+    },
+    "EVT-1017": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-02/03-EXECUTION.json"
+    },
+    "EVT-1018": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-02/03-EXECUTION.json"
+    },
+    "EVT-1019": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-02/03-EXECUTION.json"
+    },
+    "EVT-1020": {
+      "phase_id": "PHASE-02",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-02/03-EXECUTION.json"
+    },
+    "EVT-2001": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-03/01-INITIAL_ACCESS.json"
+    },
+    "EVT-2002": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-03/01-INITIAL_ACCESS.json"
+    },
+    "EVT-2003": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-03/01-INITIAL_ACCESS.json"
+    },
+    "EVT-2004": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-03/01-INITIAL_ACCESS.json"
+    },
+    "EVT-2005": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-03/01-INITIAL_ACCESS.json"
+    },
+    "EVT-2006": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-03/02-RECON.json"
+    },
+    "EVT-2007": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-03/02-RECON.json"
+    },
+    "EVT-2008": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-03/02-RECON.json"
+    },
+    "EVT-2009": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-03/02-RECON.json"
+    },
+    "EVT-2010": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-03/02-RECON.json"
+    },
+    "EVT-2011": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-03/02-RECON.json"
+    },
+    "EVT-2012": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-03/02-RECON.json"
+    },
+    "EVT-2013": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-03/02-RECON.json"
+    },
+    "EVT-2019": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-03/02-RECON.json"
+    },
+    "EVT-2020": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-03/02-RECON.json"
+    },
+    "EVT-2014": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-03/03-EXECUTION.json"
+    },
+    "EVT-2015": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-03/03-EXECUTION.json"
+    },
+    "EVT-2016": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-03/03-EXECUTION.json"
+    },
+    "EVT-2017": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-03/03-EXECUTION.json"
+    },
+    "EVT-2018": {
+      "phase_id": "PHASE-03",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-03/03-EXECUTION.json"
+    },
+    "EVT-3001": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-04/01-INITIAL_ACCESS.json"
+    },
+    "EVT-3002": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-04/01-INITIAL_ACCESS.json"
+    },
+    "EVT-3003": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-04/01-INITIAL_ACCESS.json"
+    },
+    "EVT-3004": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "INITIAL_ACCESS",
+      "subphase_title": "Initial Access",
+      "file": "PHASE-04/01-INITIAL_ACCESS.json"
+    },
+    "EVT-3005": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-04/02-RECON.json"
+    },
+    "EVT-3006": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-04/02-RECON.json"
+    },
+    "EVT-3007": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-04/02-RECON.json"
+    },
+    "EVT-3008": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-04/02-RECON.json"
+    },
+    "EVT-3009": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-04/02-RECON.json"
+    },
+    "EVT-3016": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-04/02-RECON.json"
+    },
+    "EVT-3017": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-04/02-RECON.json"
+    },
+    "EVT-3018": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-04/02-RECON.json"
+    },
+    "EVT-3019": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-04/02-RECON.json"
+    },
+    "EVT-3020": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-04/02-RECON.json"
+    },
+    "EVT-3010": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-04/03-EXECUTION.json"
+    },
+    "EVT-3011": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-04/03-EXECUTION.json"
+    },
+    "EVT-3012": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-04/03-EXECUTION.json"
+    },
+    "EVT-3013": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-04/03-EXECUTION.json"
+    },
+    "EVT-3014": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-04/03-EXECUTION.json"
+    },
+    "EVT-3015": {
+      "phase_id": "PHASE-04",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-04/03-EXECUTION.json"
+    },
+    "EVT-4001": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-05/01-RECON.json"
+    },
+    "EVT-4002": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-05/01-RECON.json"
+    },
+    "EVT-4003": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-05/01-RECON.json"
+    },
+    "EVT-4007": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-05/01-RECON.json"
+    },
+    "EVT-4008": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-05/01-RECON.json"
+    },
+    "EVT-4009": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-05/01-RECON.json"
+    },
+    "EVT-4010": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-05/01-RECON.json"
+    },
+    "EVT-4011": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-05/01-RECON.json"
+    },
+    "EVT-4012": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-05/01-RECON.json"
+    },
+    "EVT-4014": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "RECON",
+      "subphase_title": "Reconnaissance",
+      "file": "PHASE-05/01-RECON.json"
+    },
+    "EVT-4004": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-05/03-EXECUTION.json"
+    },
+    "EVT-4005": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-05/03-EXECUTION.json"
+    },
+    "EVT-4006": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-05/03-EXECUTION.json"
+    },
+    "EVT-4013": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-05/03-EXECUTION.json"
+    },
+    "EVT-4015": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-05/03-EXECUTION.json"
+    },
+    "EVT-4016": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-05/03-EXECUTION.json"
+    },
+    "EVT-4019": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-05/03-EXECUTION.json"
+    },
+    "EVT-4020": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "EXECUTION",
+      "subphase_title": "Execution",
+      "file": "PHASE-05/03-EXECUTION.json"
+    },
+    "EVT-4017": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "EXFILTRATION",
+      "subphase_title": "Exfiltration",
+      "file": "PHASE-05/04-EXFILTRATION.json"
+    },
+    "EVT-4018": {
+      "phase_id": "PHASE-05",
+      "subphase_id": "EXFILTRATION",
+      "subphase_title": "Exfiltration",
+      "file": "PHASE-05/04-EXFILTRATION.json"
+    }
+  }
+}

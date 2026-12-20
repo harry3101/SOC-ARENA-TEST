@@ -1,97 +1,91 @@
-# SOC-IDS-001: 5-Phase Cyber Kill Chain - IDS Compromise & Lateral Pivot
+# SOC-IDS-001: Hybrid Attack Chains — Log Triage & Artifact Decryption
 
 ## Scenario Overview
-This scenario models a complete 5-phase cyber kill chain investigation:
-- **Phase 1: Initial Access & Foothold (`WS-014`):** PowerShell scripting automation foothold established on workstation `WS-014`, uncovering credentials for internal network services.
-- **Phase 2: IDS Access & Signature Suppression (`IDS-SENSOR-01`):** The adversary accesses `IDS-SENSOR-01` via SSH, disables alert rules (SID 2018932), suppresses lateral movement signatures (SID 2024101) in `/etc/suricata/threshold.config`, and triggers a non-blocking ruleset reload.
-- **Phase 3: Internal Server Pivot & Privilege Modification (`SRV-INT-01`):** Authentication from the IDS sensor to internal server `SRV-INT-01` over SSH, followed by privilege alteration (`usermod -aG sudo srv_admin`).
-- **Phase 4: Database Query & Data Export (`DB-SRV-01` & `SRV-INT-01`):** Service-account authentication (`db_backup_svc`) to PostgreSQL on `DB-SRV-01`, running a client-side `\copy` to extract customer records to `/tmp/customer_export.csv` on `SRV-INT-01`.
-- **Phase 5: Staging & Unauthorized Exfiltration (`SRV-INT-01`):** Archive staging of exported records into `/tmp/archive.tar.gz` and an outbound HTTP transfer attempt to external destination `203.0.113.80:8080`.
+This scenario implements the 5-phase hybrid attack-chain storyline from **`SOC_Arena_Hackathon_Attack_Chains___Developer_Guide.pdf`**, deterministically generated with fixed seed `20261219` (**500 total events**: 100 events per phase with **85% benign baseline traffic** and **15% connected attack-chain telemetry**):
+
+1. **Phase 1 — Phishing-to-Session Hijack (`PHASE-01`):**
+   IdP `SignInLogs`, OAuth `AuditLogs`, and proxy logs correlating impossible travel (`103.21.44.10` / `AS9498` Bengaluru → `185.220.101.8` / `AS205100` Frankfurt, 163s, 7,420 km), `TokenReplay` on `sess_98f2a`, and `MailboxRuleCreated -> ForwardAll`.
+2. **Phase 2 — Exposed Service-to-Lateral Pivot (`PHASE-02`):**
+   Edge `POST /api/upload` HTTP `200` on `WEB-DMZ-01` (`10.20.0.15`), `nginx -> /bin/sh` child shell and host recon, Zeek/NetFlow internal port scan of `10.20.4.0/24`, and accepted SSH lateral hop as `svc_web` to `SRV-APP-04` (`10.20.4.10`).
+3. **Phase 3 — Secret Staging-to-Encoded Payload (`PHASE-03`):**
+   PowerShell EID `4104` / `auditd` scriptblock capturing an encrypted `$blob` paired with read-only artifact `evidence/backup_helper.conf` (`AES-128-CBC` + `XOR 0x4F` + `Base64`, key & IV supplied). Decrypting reveals the staged `db_admin` credential and hidden directory `/var/lib/.bk_cache`.
+4. **Phase 4 — Command Tunnel-to-Encrypted Artifact (`PHASE-04`):**
+   Anomalous proxy `User-Agent` and DNS `TXT` record carrying Base64-encoded RC4 ciphertext, paired with read-only artifact `evidence/sync_decoder.py` whose RC4 key is derived via `SHA-256(<attack3_password>)[:16]`. Decoding reveals the target archive path and external destination URI.
+5. **Phase 5 — Data Exfiltration-to-Service Disruption (`PHASE-05`):**
+   Synthesizes earlier IOCs (`a.sharma`, `sess_98f2a`, `svc_web`, `185.220.101.8`, `/var/lib/.bk_cache/finance_backup_q4.tar.gz`, `s3-cdn-sync.example.net` / `203.0.113.80`), bulk egress byte spike (`524288000` bytes), backup service disruption (`backup-agent.service` stopped/disabled, crontab wiped), and host isolation containment (`iptables`, `edrctl isolate`, `RevokeSession`).
 
 ---
 
-## Infrastructure & Hosts
-| Hostname | IP Address | Operating System | Primary Role |
-| :--- | :--- | :--- | :--- |
-| `WS-014` | 10.20.1.14 | Windows 10 Workstation | Initial Foothold Workstation |
-| `IDS-SENSOR-01` | 10.20.1.50 | Ubuntu Linux 22.04 LTS | Suricata IDS Sensor |
-| `SRV-INT-01` | 10.20.2.10 | Ubuntu Linux 22.04 LTS | Internal Application Server |
-| `DB-SRV-01` | 10.20.2.20 | Debian Linux 12 | PostgreSQL Database Server |
-| *External Target* | 203.0.113.80 | External Host | Exfiltration Destination (`:8080`) |
+## Shared Pivot Keys & Infrastructure
+| Entity | Value | Role |
+| :--- | :--- | :--- |
+| **Compromised User** | `a.sharma` | Primary IdP / mailbox user |
+| **Compromised SessionID** | `sess_98f2a` | Shared correlation key across Phases 1–5 |
+| **Corporate IP / ASN** | `103.21.44.10` / `AS9498` | Legitimate sign-in origin (Bengaluru, IN) |
+| **External IP / ASN** | `185.220.101.8` / `AS205100` | Impossible-travel & upload origin (Frankfurt, DE) |
+| **`WS-014`** | `10.20.1.14` | Corporate workstation (`a.sharma`) |
+| **`WEB-DMZ-01`** | `10.20.0.15` | Exposed DMZ nginx host (`svc_web`) |
+| **`SRV-APP-04`** | `10.20.4.10` | Internal pivot & staging host (`svc_web`) |
+| **`DB-SRV-01`** | `10.20.4.20` | Database & backup host (`db_admin`, `backup-agent.service`) |
+| **Decoded Destination** | `s3-cdn-sync.example.net` (`203.0.113.80:443`) | External archive ingest endpoint (`/v2/archive/ingest`) |
 
 ---
 
-## Scenario Definitions & Phase Files
-Located in `simulation/scenarios/SOC-IDS-001/`:
-- `SOC-IDS-001.json` & `SOC-IDS-001-v2.json`: Unified scenario specifications containing the complete 5-phase timeline (100 events).
-- `questions.json`: Player-facing investigation questions specifically targeting Phase 2 (Q001–Q005: SSH connection, authentication, rule search, threshold file modification, and rule reload).
-- `hints.json`: Multi-tier analyst hints for Phase 2 questions.
-- `evidence_selectors.json`: Automated evaluation selector rules for Phase 2 questions (Q001–Q005).
-- `scenario_config.json`: Confidential configuration, scoring, and weights for the Phase 2 challenge.
-- `phases/`:
-  - `SOC-IDS-001-PHASE-01.json`: Phase 1 event definitions (Foothold on `WS-014`, 20 events).
-  - `SOC-IDS-001-PHASE-02.json`: Phase 2 event definitions (IDS compromise on `IDS-SENSOR-01`, 20 events - scored via Q001–Q005).
-  - `SOC-IDS-001-PHASE-03.json`: Phase 3 event definitions (Internal pivot to `SRV-INT-01`, 20 events).
-  - `SOC-IDS-001-PHASE-04.json`: Phase 4 event definitions (Database query & export on `DB-SRV-01`, 20 events).
-  - `SOC-IDS-001-PHASE-05.json`: Phase 5 event definitions (Staging & exfiltration attempt on `SRV-INT-01`, 20 events).
-  - `PHASE-01/` to `PHASE-05/`: Subphase directories containing log files partitioned into the Cyber Kill Chain stages (`RECON`, `INITIAL_ACCESS`, `EXECUTION`, `EXFILTRATION`) as tracked in the Analyst Console.
-- `subphases_manifest.json`: Manifest indexing every event ID to its parent phase, subphase, and file path.
+## Evidence Artifacts (Read-Only Bundle)
+Synchronized under both `scenarios/SOC-IDS-001/evidence/` and `output/SOC-IDS-001/evidence/`:
+- **`backup_helper.conf`** — Attack 3 cipher parameters (`AES-128-CBC`, `PKCS7`, `XOR 0x4F`, `Base64`, key & IV in hex).
+- **`sync_decoder.py`** — Attack 4 pure-Python RC4 decoder (zero external dependencies; derives key from Attack 3 recovered password).
 
-> **Note on Question Bank Scope:** The automated question bank (`questions.json`) and selectors (`evidence_selectors.json`) in this release specifically assess **Phase 2 (IDS Detection Rule Suppression)**. Phases 1, 3, 4, and 5 provide the complete 100-event scenario telemetry for end-to-end investigation and narrative continuity, but do not contain standalone scored question/selector sets in this project.
+### Windows Post-Extraction Read-Only Step
+Packaged ZIP archives mark `evidence/*` with both DOS `ReadOnly` (`0x01`) and POSIX `0o444`, so **Windows Explorer ("Extract All…")** preserves `IsReadOnly=True` automatically. Extractors that ignore ZIP attribute bits (`Expand-Archive`, `ZipFile.ExtractToDirectory`, `tar.exe`, Python `zipfile.extractall`) leave extracted files writable. After extracting with one of those tools, run from the project root:
 
----
+```cmd
+attrib +R simulation\scenarios\SOC-IDS-001\evidence\backup_helper.conf
+attrib +R simulation\scenarios\SOC-IDS-001\evidence\sync_decoder.py
+attrib +R simulation\output\SOC-IDS-001\evidence\backup_helper.conf
+attrib +R simulation\output\SOC-IDS-001\evidence\sync_decoder.py
+```
 
-## Ingestion & Telemetry Artifacts Guide
-
-### Which file should be ingested?
-
-Depending on your backend integration target, select the appropriate file:
-
-1. **For the Scored Phase 2 Challenge (`Q001`–`Q005` Evaluation):**
-   - **`output/SOC-IDS-001/events.jsonl`** (identical to `phase-02-events.jsonl`): 20 events in `IngestEventRequest` format covering the foothold-to-sensor pivot and detection rule suppression. This file satisfies all 5 evidence selectors for `Q001`–`Q005`.
-   - **`output/SOC-IDS-001/evaluator_events.json`** (identical to `phase-02-evaluator_events.json`): Flat normalized format for `ChallengeEvaluator`.
-   - **`output/SOC-IDS-001/phase-02.json`**: Replay plan for the attacker playback engine.
-   - **`output/SOC-IDS-001/SOC-IDS-001-phase-02.json`**: Backend investigation integration wrapper with question prompt and exit gate metadata.
-
-2. **For Full 5-Phase Scenario Ingestion (Complete 100-Event Kill Chain):**
-   - **`scenarios/SOC-IDS-001/SOC-IDS-001.json`** (or `SOC-IDS-001-v2.json`): Complete unified scenario containing all 100 chronologically ordered events across all 5 phases.
-   - **`scenarios/SOC-IDS-001/phases/`**: Individual 20-event phase source files:
-     - `SOC-IDS-001-PHASE-01.json` (Phase 1, 20 events)
-     - `SOC-IDS-001-PHASE-02.json` (Phase 2, 20 events)
-     - `SOC-IDS-001-PHASE-03.json` (Phase 3, 20 events)
-     - `SOC-IDS-001-PHASE-04.json` (Phase 4, 20 events)
-     - `SOC-IDS-001-PHASE-05.json` (Phase 5, 20 events)
-   - **`output/SOC-IDS-001/SOC-IDS-001-phase-0X-integration.json`**: Output wrappers for phases 02 through 05 with dedicated investigation prompts and exit gate definitions.
-
-> [!IMPORTANT]
-> `output/SOC-IDS-001/events.jsonl` intentionally contains the **20 Phase 2 events** required by the scoring suite (`validate_events.py` and `questions.json`). To ingest the complete 100-event sequence into a SIEM or database, ingest the array from `scenarios/SOC-IDS-001/SOC-IDS-001.json` or iterate over `scenarios/SOC-IDS-001/phases/*.json`.
-
----
-
-## Cyber Kill Chain Subphase Hierarchy
-Each parent phase's 20 logs are subdivided into the relevant Cyber Kill Chain subphases displayed in the SOC Arena Analyst Console (`RECON`, `INITIAL ACCESS`, `EXECUTION`, `EXFILTRATION`):
-
-| Parent Phase | Subphases Present | Subphase Files | Event Count |
-| :--- | :--- | :--- | :--- |
-| **`PHASE-01`** | `INITIAL_ACCESS`, `RECON`, `EXECUTION`, `EXFILTRATION` | `01-INITIAL_ACCESS.json`, `02-RECON.json`, `03-EXECUTION.json`, `04-EXFILTRATION.json` | 3 + 10 + 7 + 0 = 20 |
-| **`PHASE-02`** | `INITIAL_ACCESS`, `RECON`, `EXECUTION`, `EXFILTRATION` | `01-INITIAL_ACCESS.json`, `02-RECON.json`, `03-EXECUTION.json`, `04-EXFILTRATION.json` | 6 + 8 + 6 + 0 = 20 |
-| **`PHASE-03`** | `INITIAL_ACCESS`, `RECON`, `EXECUTION`, `EXFILTRATION` | `01-INITIAL_ACCESS.json`, `02-RECON.json`, `03-EXECUTION.json`, `04-EXFILTRATION.json` | 5 + 10 + 5 + 0 = 20 |
-| **`PHASE-04`** | `INITIAL_ACCESS`, `RECON`, `EXECUTION`, `EXFILTRATION` | `01-INITIAL_ACCESS.json`, `02-RECON.json`, `03-EXECUTION.json`, `04-EXFILTRATION.json` | 4 + 10 + 6 + 0 = 20 |
-| **`PHASE-05`** | `RECON`, `INITIAL_ACCESS`, `EXECUTION`, `EXFILTRATION` | `01-RECON.json`, `02-INITIAL_ACCESS.json`, `03-EXECUTION.json`, `04-EXFILTRATION.json` | 10 + 0 + 8 + 2 = 20 |
-
-To inspect or validate the full Phase → Subphase → Logs hierarchy in order:
+Or use the verifier helper directly:
 ```bash
-python simulation/scripts/soc_ids_001_ai_simulator.py --validate-dir simulation/scenarios/SOC-IDS-001/phases/ --display-hierarchy
+python simulation/scripts/verify_hybrid_chains.py --fix-readonly
+python simulation/scripts/verify_hybrid_chains.py --strict-readonly
 ```
 
 ---
 
-## Validation
-To validate `SOC-IDS-001` across all phases, selectors, and causality requirements:
+## Cyber Kill Chain Subphase Hierarchy (500 Events)
+| Parent Phase | `INITIAL_ACCESS` | `RECON` | `EXECUTION` | `EXFILTRATION` | Total | Benign / Chain |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`PHASE-01`** | 17 | 67 | 16 | 0 | **100** | 85 / 15 |
+| **`PHASE-02`** | 15 | 68 | 17 | 0 | **100** | 85 / 15 |
+| **`PHASE-03`** | 11 | 72 | 17 | 0 | **100** | 85 / 15 |
+| **`PHASE-04`** | 16 | 61 | 23 | 0 | **100** | 85 / 15 |
+| **`PHASE-05`** | 18 | 57 | 22 | 3 | **100** | 85 / 15 |
+| **Total** | **77** | **325** | **95** | **3** | **500** | **425 (85%) / 75 (15%)** |
+
+---
+
+## Active Phase 2 Outputs & Preserved Files
+All active Phase 2 output files under `output/SOC-IDS-001/` reflect **Attack Chain 2: Exposed Service-to-Lateral Pivot** (100 events: 85 benign, 15 chain):
+- `events.jsonl` & `phase-02-events.jsonl`
+- `evaluator_events.json` & `phase-02-evaluator_events.json`
+- `phase-02.json`
+- `SOC-IDS-001-phase-02.json` & `phase-02-investigation.json`
+- `generation_report.json` & `phase-02-generation_report.json`
+
+The following files and snapshots were **preserved unchanged**:
+- `questions.json`, `evidence_selectors.json`, and `hints.json` (handled separately by others).
+- `simulation/scripts/soc_ids_001_ai_simulator.py` (Nagasai's AI simulator — strictly untouched).
+- Complete snapshot of the original 100-event IDS storyline archived in **`legacy_baseline/`**.
+
+---
+
+## Reproducible Generation & Verification
 ```bash
-python simulation/scripts/validate_events.py --scenario SOC-IDS-001
-```
-Or validate all scenarios across the entire repository:
-```bash
-python simulation/scripts/validate_events.py --all
+# Regenerate all 5 phases, subphase JSONs, manifests, and read-only evidence bundle (seed=20261219)
+python simulation/scripts/generate_hybrid_attack_chains.py
+
+# Verify schema, zero disallowed keywords, manifests, reproducibility, and dry-run solve all 5 flags
+python simulation/scripts/verify_hybrid_chains.py
 ```

@@ -27,7 +27,7 @@ class OpsLockRequest(BaseModel):
 class OpsPhaseRequest(BaseModel):
     scenario_id: str = DEFAULT_SCENARIO_ID
     phase_id: int = Field(ge=1, le=5)
-    action: Literal["start", "pause", "resume", "complete"]
+    action: Literal["start", "pause", "resume", "restart", "complete"]
 
 
 class OpsResetRequest(BaseModel):

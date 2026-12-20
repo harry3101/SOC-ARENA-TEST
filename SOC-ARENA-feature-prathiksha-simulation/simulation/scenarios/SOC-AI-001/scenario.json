@@ -1,4 +1,4 @@
-﻿{
+{
   "scenario_id": "SOC-AI-001",
   "title": "AI-Driven Attack Detection in Meetings",
   "description": "Investigate security incidents involving unauthorized AI transcription bots or deepfake avatar manipulation during executive video conferences.",
@@ -6,5 +6,3 @@
   "version": "1.0",
   "template_type": "ai_threat_analysis"
 }
-
-

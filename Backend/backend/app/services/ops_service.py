@@ -16,7 +16,7 @@ from app.db.client import get_supabase, supabase_enabled
 from app.stream import publish
 
 PhaseStatus = Literal["IDLE", "RUNNING", "PAUSED", "COMPLETED"]
-PhaseAction = Literal["start", "pause", "resume", "complete"]
+PhaseAction = Literal["start", "pause", "resume", "restart", "complete"]
 
 PHASE_DURATIONS: dict[int, int] = {
     1: 900,
@@ -395,6 +395,16 @@ def get_ops_state(scenario_id: str = DEFAULT_SCENARIO_ID) -> dict[str, Any]:
     return _clone(state)
 
 
+def phase_clock(
+    scenario_id: str, phase_id: int
+) -> tuple[str, float]:
+    """Live phase status and remaining seconds for unlock checks."""
+    state = get_ops_state(scenario_id)
+    runtime = (state.get("phases") or {}).get(str(phase_id)) or {}
+    status = str(runtime.get("status") or "IDLE")
+    return status, _remaining_at(runtime, _now_ms())
+
+
 def is_globally_locked(scenario_id: str = DEFAULT_SCENARIO_ID) -> bool:
     return bool(get_ops_state(scenario_id).get("globalLocked"))
 
@@ -547,7 +557,7 @@ async def apply_phase_action(
         key = str(phase_id)
         runtime = phases[key]
 
-        if action in ("start", "resume"):
+        if action in ("start", "resume", "restart"):
             for other_id in PHASE_IDS:
                 other_key = str(other_id)
                 other = phases[other_key]
@@ -559,7 +569,9 @@ async def apply_phase_action(
                         ),
                         "updatedAt": now,
                     }
-            _set_phase_running(phases, phase_id, now)
+            _set_phase_running(
+                phases, phase_id, now, restart=action == "restart"
+            )
             return {
                 **current,
                 "activePhase": phase_id,
@@ -620,7 +632,7 @@ async def apply_phase_action(
             stop_simulation,
         )
 
-        if action == "start":
+        if action in ("start", "restart"):
             await start_phase_simulation(scenario_id, phase_id)
         elif action == "resume":
             if can_resume_phase_simulation(scenario_id, phase_id):

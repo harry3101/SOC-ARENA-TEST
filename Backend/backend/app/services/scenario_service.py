@@ -80,6 +80,14 @@ def _selector_data(scenario_id: str) -> dict[str, dict[str, Any]]:
 
 def question_definitions(scenario_id: str) -> list[dict[str, Any]]:
     """Return immutable-ish question templates (caller must copy before mutate)."""
+    from app.db.catalog import db_questions
+    from app.db.client import supabase_enabled
+
+    if supabase_enabled():
+        stored = db_questions(scenario_id)
+        if stored:
+            return [_score_row(row) for row in stored]
+
     questions = _questions_data(scenario_id)
     selectors = _selector_data(scenario_id)
     fingerprint = (
@@ -139,11 +147,20 @@ def question_definitions(scenario_id: str) -> list[dict[str, Any]]:
             )
         return result
 
-    return cached(
-        f"scenario:{scenario_id}:question_definitions:{fingerprint}",
-        30.0,
-        _build,
-    )
+    return [
+        _score_row(row)
+        for row in cached(
+            f"scenario:{scenario_id}:question_definitions:{fingerprint}",
+            30.0,
+            _build,
+        )
+    ]
+
+
+def _score_row(row: dict[str, Any]) -> dict[str, Any]:
+    from app.services.question_scoring import apply_question_scoring
+
+    return apply_question_scoring(row)
 
 
 def get_scenario(scenario_id: str) -> dict[str, Any]:
@@ -173,15 +190,57 @@ def get_questions(scenario_id: str, participant_id: str) -> list[dict[str, Any]]
     state.active_scenario_id = scenario_id
     state.question_context[participant_id] = scenario_id
     completed = state.completed_for(scenario_id, participant_id)
+    definitions = question_definitions(scenario_id)
+    refresh_optional_unlocks(scenario_id, participant_id, definitions, completed)
+    unlocked = state.optional_unlocked_for(scenario_id, participant_id)
     # Shallow-copy rows so per-participant completed flags never mutate cache.
-    return [
-        {
+    rows: list[dict[str, Any]] = []
+    for question in definitions:
+        row = {
             **question,
             "answer_fields": list(question.get("answer_fields") or []),
             "completed": question["id"] in completed,
+            "locked": False,
         }
-        for question in question_definitions(scenario_id)
-    ]
+        if question.get("optional") and question["id"] not in unlocked:
+            from app.services.question_scoring import redact_locked_optional
+
+            row = redact_locked_optional(row)
+        rows.append(row)
+    return rows
+
+
+def refresh_optional_unlocks(
+    scenario_id: str,
+    participant_id: str,
+    questions: list[dict[str, Any]] | None = None,
+    completed: set[str] | None = None,
+) -> None:
+    """Unlock optional questions when required work is done with phase time left."""
+    from app.services.ops_service import get_ops_state, phase_clock
+    from app.services.question_scoring import phase_number_for_question
+
+    definitions = questions if questions is not None else question_definitions(scenario_id)
+    done = completed if completed is not None else state.completed_for(
+        scenario_id, participant_id
+    )
+    unlocked = state.optional_unlocked_for(scenario_id, participant_id)
+    grouped: dict[int | None, list[dict[str, Any]]] = {}
+    for question in definitions:
+        grouped.setdefault(phase_number_for_question(question), []).append(question)
+
+    active_phase = int(get_ops_state(scenario_id).get("activePhase") or 1)
+    for phase_number, items in grouped.items():
+        optional_ids = [item["id"] for item in items if item.get("optional")]
+        required = [item for item in items if not item.get("optional")]
+        if not optional_ids or not required:
+            continue
+        if not all(item["id"] in done for item in required):
+            continue
+        clock_phase = phase_number if phase_number is not None else active_phase
+        status, remaining = phase_clock(scenario_id, clock_phase)
+        if status in {"RUNNING", "PAUSED"} and remaining > 0:
+            unlocked.update(optional_ids)
 
 
 def resolve_question_scenario(question_id: str, participant_id: str) -> str:
@@ -228,8 +287,15 @@ def resolve_active_question_scenario(question_id: str) -> str:
 
 def get_hints(question_id: str, scenario_id: str) -> list[dict[str, Any]]:
     scenario_directory(scenario_id)
-    hints = _read_json(scenario_directory(scenario_id) / "hints.json")
-    question_hints = hints.get(question_id, []) if isinstance(hints, dict) else []
+    from app.db.catalog import db_hints
+    from app.db.client import supabase_enabled
+
+    stored = db_hints(scenario_id, question_id) if supabase_enabled() else None
+    if stored is not None:
+        question_hints = stored
+    else:
+        hints = _read_json(scenario_directory(scenario_id) / "hints.json")
+        question_hints = hints.get(question_id, []) if isinstance(hints, dict) else []
     if not isinstance(question_hints, list):
         return []
     return [

@@ -57,7 +57,15 @@ def database_status() -> dict[str, Any]:
         # Lightweight connectivity probe against core tables used by FE/ops.
         client.table("participants").select("participant_id").limit(1).execute()
         client.table("ops_state").select("scenario_id").limit(1).execute()
-        client.table("questions").select("question_id").limit(1).execute()
+        questions = (
+            client.table("questions").select("question_id", count="exact").limit(1).execute()
+        )
+        keys = (
+            client.table("answer_keys").select("question_id", count="exact").limit(1).execute()
+        )
+        events = (
+            client.table("events").select("event_id", count="exact").limit(1).execute()
+        )
         client.table("leaderboard").select("participant_id").limit(1).execute()
         return {
             "enabled": True,
@@ -65,8 +73,17 @@ def database_status() -> dict[str, Any]:
             "reachable": True,
             "ops_persisted": True,
             "participants_persisted": True,
+            "questions_persisted": True,
+            "answers_persisted": True,
+            "logs_persisted": True,
+            "question_count": getattr(questions, "count", None),
+            "answer_key_count": getattr(keys, "count", None),
+            "event_count": getattr(events, "count", None),
             "url": SUPABASE_URL,
-            "detail": "Supabase reachable. Schema, ops state, and scores persist.",
+            "detail": (
+                "Supabase reachable. Questions, answer keys, and logs persist. "
+                "Grading reads expected answers from answer_keys."
+            ),
         }
     except Exception as error:
         logger.exception("Supabase connectivity check failed")

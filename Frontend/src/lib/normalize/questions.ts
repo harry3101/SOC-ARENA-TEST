@@ -161,6 +161,11 @@ export function normalizeQuestion(
       id,
     ),
     phaseId: pickString(raw, ["phase_id", "phaseId", "phase"]) ?? undefined,
+    optional: pickBoolean(raw, ["optional", "is_optional"]) ?? false,
+    locked: pickBoolean(raw, ["locked", "is_locked"]) ?? false,
+    negativeMarkPoints:
+      pickNumber(raw, ["negative_mark_points", "negativeMarkPoints"], 2) ?? 2,
+    freeAttempts: pickNumber(raw, ["free_attempts", "freeAttempts"], 2) || 2,
     raw: sanitizeRecord(raw),
   };
 }

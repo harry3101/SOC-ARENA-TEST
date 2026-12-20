@@ -1,71 +1,6 @@
 [
   {
-    "question_id": "P01-Q001",
-    "evidence_selector": {
-      "event_type": "process_creation",
-      "process_name": "powershell.exe",
-      "host": "WS-014"
-    },
-    "answer_fields": [
-      "host"
-    ],
-    "answer_type": "string",
-    "expected_answer": "WS-014"
-  },
-  {
-    "question_id": "P01-Q002",
-    "evidence_selector": {
-      "event_type": "process_creation",
-      "process_name": "powershell.exe",
-      "host": "WS-014"
-    },
-    "answer_fields": [
-      "process_name"
-    ],
-    "answer_type": "string",
-    "expected_answer": "powershell.exe"
-  },
-  {
-    "question_id": "P01-Q003",
-    "evidence_selector": {
-      "event_type": "process_creation",
-      "process_name": "powershell.exe",
-      "host": "WS-014"
-    },
-    "answer_fields": [
-      "username"
-    ],
-    "answer_type": "string",
-    "expected_answer": "analyst-user"
-  },
-  {
-    "question_id": "P01-Q004",
-    "evidence_selector": {
-      "event_type": "process_creation",
-      "process_name": "powershell.exe",
-      "host": "WS-014"
-    },
-    "answer_fields": [
-      "parent_process_name"
-    ],
-    "answer_type": "string",
-    "expected_answer": "cmd.exe"
-  },
-  {
-    "question_id": "P01-Q005",
-    "evidence_selector": {
-      "event_type": "file_event",
-      "process_name": "powershell.exe",
-      "host": "WS-014"
-    },
-    "answer_fields": [
-      "file_path"
-    ],
-    "answer_type": "string",
-    "expected_answer": "C:\\ProgramData\\update.ps1"
-  },
-  {
-    "question_id": "P02-Q001",
+    "question_id": "Q001",
     "evidence_selector": {
       "event_type": "network_connection",
       "process_name": "ssh.exe",
@@ -74,11 +9,10 @@
     "answer_fields": [
       "destination_ip"
     ],
-    "answer_type": "string",
-    "expected_answer": "10.20.1.50"
+    "answer_type": "string"
   },
   {
-    "question_id": "P02-Q002",
+    "question_id": "Q002",
     "evidence_selector": {
       "event_type": "authentication",
       "host": "IDS-SENSOR-01",
@@ -87,11 +21,10 @@
     "answer_fields": [
       "username"
     ],
-    "answer_type": "string",
-    "expected_answer": "ids_admin"
+    "answer_type": "string"
   },
   {
-    "question_id": "P02-Q003",
+    "question_id": "Q003",
     "evidence_selector": {
       "event_type": "process_creation",
       "host": "IDS-SENSOR-01",
@@ -100,11 +33,10 @@
     "answer_fields": [
       "command_line"
     ],
-    "answer_type": "string",
-    "expected_answer": "grep -rn 2018932 /var/lib/suricata/rules/"
+    "answer_type": "string"
   },
   {
-    "question_id": "P02-Q004",
+    "question_id": "Q004",
     "evidence_selector": {
       "event_type": "file_event",
       "host": "IDS-SENSOR-01",
@@ -114,11 +46,10 @@
     "answer_fields": [
       "file_path"
     ],
-    "answer_type": "string",
-    "expected_answer": "/etc/suricata/threshold.config"
+    "answer_type": "string"
   },
   {
-    "question_id": "P02-Q005",
+    "question_id": "Q005",
     "evidence_selector": {
       "event_type": "process_creation",
       "host": "IDS-SENSOR-01",
@@ -127,212 +58,6 @@
     "answer_fields": [
       "command_line"
     ],
-    "answer_type": "string",
-    "expected_answer": "suricatasc -c reload-rules"
-  },
-  {
-    "question_id": "P03-Q001",
-    "evidence_selector": {
-      "event_type": "network_connection",
-      "process_name": "ssh",
-      "destination_ip": "10.20.2.10",
-      "destination_port": 22
-    },
-    "answer_fields": [
-      "destination_ip"
-    ],
-    "answer_type": "string",
-    "expected_answer": "10.20.2.10"
-  },
-  {
-    "question_id": "P03-Q002",
-    "evidence_selector": {
-      "event_type": "authentication",
-      "host": "SRV-INT-01",
-      "username": "srv_admin"
-    },
-    "answer_fields": [
-      "username"
-    ],
-    "answer_type": "string",
-    "expected_answer": "srv_admin"
-  },
-  {
-    "question_id": "P03-Q003",
-    "evidence_selector": {
-      "event_type": "network_connection",
-      "process_name": "ssh",
-      "destination_ip": "10.20.2.10",
-      "destination_port": 22
-    },
-    "answer_fields": [
-      "destination_port"
-    ],
-    "answer_type": "string",
-    "expected_answer": "22"
-  },
-  {
-    "question_id": "P03-Q004",
-    "evidence_selector": {
-      "event_type": "process_creation",
-      "host": "SRV-INT-01",
-      "process_name": "bash"
-    },
-    "answer_fields": [
-      "process_name"
-    ],
-    "answer_type": "string",
-    "expected_answer": "bash"
-  },
-  {
-    "question_id": "P03-Q005",
-    "evidence_selector": {
-      "event_type": "process_creation",
-      "host": "SRV-INT-01",
-      "process_name": "sudo",
-      "command_line": "sudo usermod -aG sudo srv_admin"
-    },
-    "answer_fields": [
-      "command_line"
-    ],
-    "answer_type": "string",
-    "expected_answer": "sudo usermod -aG sudo srv_admin"
-  },
-  {
-    "question_id": "P04-Q001",
-    "evidence_selector": {
-      "event_type": "network_connection",
-      "process_name": "psql",
-      "destination_ip": "10.20.2.20",
-      "destination_port": 5432
-    },
-    "answer_fields": [
-      "destination_ip"
-    ],
-    "answer_type": "string",
-    "expected_answer": "10.20.2.20"
-  },
-  {
-    "question_id": "P04-Q002",
-    "evidence_selector": {
-      "event_type": "authentication",
-      "host": "DB-SRV-01",
-      "username": "db_backup_svc"
-    },
-    "answer_fields": [
-      "username"
-    ],
-    "answer_type": "string",
-    "expected_answer": "db_backup_svc"
-  },
-  {
-    "question_id": "P04-Q003",
-    "evidence_selector": {
-      "event_type": "network_connection",
-      "process_name": "psql",
-      "destination_ip": "10.20.2.20",
-      "destination_port": 5432
-    },
-    "answer_fields": [
-      "destination_port"
-    ],
-    "answer_type": "string",
-    "expected_answer": "5432"
-  },
-  {
-    "question_id": "P04-Q004",
-    "evidence_selector": {
-      "event_type": "database_query",
-      "host": "DB-SRV-01",
-      "query_text": "COPY public.customer_records TO STDOUT WITH CSV HEADER"
-    },
-    "answer_fields": [
-      "query_text"
-    ],
-    "answer_type": "string",
-    "expected_answer": "COPY public.customer_records TO STDOUT WITH CSV HEADER"
-  },
-  {
-    "question_id": "P04-Q005",
-    "evidence_selector": {
-      "event_type": "file_event",
-      "host": "SRV-INT-01",
-      "process_name": "psql",
-      "file_path": "/tmp/customer_export.csv"
-    },
-    "answer_fields": [
-      "file_path"
-    ],
-    "answer_type": "string",
-    "expected_answer": "/tmp/customer_export.csv"
-  },
-  {
-    "question_id": "P05-Q001",
-    "evidence_selector": {
-      "event_type": "process_creation",
-      "host": "SRV-INT-01",
-      "process_name": "tar",
-      "command_line": "tar -czf /tmp/archive.tar.gz -C /tmp customer_export.csv"
-    },
-    "answer_fields": [
-      "host"
-    ],
-    "answer_type": "string",
-    "expected_answer": "SRV-INT-01"
-  },
-  {
-    "question_id": "P05-Q002",
-    "evidence_selector": {
-      "event_type": "process_creation",
-      "host": "SRV-INT-01",
-      "process_name": "tar",
-      "command_line": "tar -czf /tmp/archive.tar.gz -C /tmp customer_export.csv"
-    },
-    "answer_fields": [
-      "command_line"
-    ],
-    "answer_type": "string",
-    "expected_answer": "tar -czf /tmp/archive.tar.gz -C /tmp customer_export.csv"
-  },
-  {
-    "question_id": "P05-Q003",
-    "evidence_selector": {
-      "event_type": "process_creation",
-      "host": "SRV-INT-01",
-      "process_name": "curl"
-    },
-    "answer_fields": [
-      "process_name"
-    ],
-    "answer_type": "string",
-    "expected_answer": "curl"
-  },
-  {
-    "question_id": "P05-Q004",
-    "evidence_selector": {
-      "event_type": "network_connection",
-      "process_name": "curl",
-      "destination_ip": "203.0.113.80",
-      "destination_port": 8080
-    },
-    "answer_fields": [
-      "destination_ip"
-    ],
-    "answer_type": "string",
-    "expected_answer": "203.0.113.80"
-  },
-  {
-    "question_id": "P05-Q005",
-    "evidence_selector": {
-      "event_type": "file_event",
-      "host": "SRV-INT-01",
-      "process_name": "tar",
-      "file_path": "/tmp/archive.tar.gz"
-    },
-    "answer_fields": [
-      "file_path"
-    ],
-    "answer_type": "string",
-    "expected_answer": "/tmp/archive.tar.gz"
+    "answer_type": "string"
   }
 ]

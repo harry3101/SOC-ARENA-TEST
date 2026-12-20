@@ -4,12 +4,14 @@ import type {
   AuthSession,
   LoginCredentials,
   LoginResult,
+  RegisterCredentials,
 } from "@/features/auth/services/authService";
 
 export interface AuthContextValue {
   session: AuthSession | null;
   isAuthenticated: boolean;
-  login: (credentials: LoginCredentials) => LoginResult;
+  login: (credentials: LoginCredentials) => Promise<LoginResult>;
+  register: (credentials: RegisterCredentials) => Promise<LoginResult>;
   logout: () => void;
 }
 
@@ -17,6 +19,7 @@ export type {
   AuthSession,
   LoginCredentials,
   LoginResult,
+  RegisterCredentials,
 } from "@/features/auth/services/authService";
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

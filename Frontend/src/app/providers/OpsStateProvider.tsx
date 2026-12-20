@@ -303,9 +303,14 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
   // Live ops SSE — works for both /arena and /ops-command.
   useEffect(() => {
     if (typeof EventSource === "undefined") return;
+    const token =
+      typeof window !== "undefined"
+        ? window.localStorage.getItem("soc-arena.jwt-token")
+        : null;
+    const tokenQuery = token ? `&token=${encodeURIComponent(token)}` : "";
     const url = `${API_BASE_URL}/api/stream?scenario_id=${encodeURIComponent(
       scenarioId,
-    )}`;
+    )}${tokenQuery}`;
     const source = new EventSource(url);
     source.addEventListener("ops", (rawEvent) => {
       const message = rawEvent as MessageEvent<string>;
@@ -446,6 +451,45 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
                 updatedAt: now,
               },
             },
+          };
+        },
+      );
+    },
+    [runMutation, scenarioId],
+  );
+
+  const restartPhase = useCallback(
+    (phaseId: number) => {
+      void runMutation(
+        () => applyOpsPhaseAction(scenarioId, phaseId, "restart"),
+        (current) => {
+          const now = Date.now();
+          const phases = { ...current.phases };
+          for (const planned of PLANNED_PHASES) {
+            const runtime = phases[planned.id];
+            if (!runtime) continue;
+            if (planned.id === phaseId) {
+              phases[planned.id] = {
+                status: "RUNNING",
+                remainingSeconds: plannedPhaseDuration(phaseId),
+                updatedAt: now,
+              };
+            } else if (runtime.status === "RUNNING") {
+              phases[planned.id] = {
+                status: "PAUSED",
+                remainingSeconds: Math.max(
+                  0,
+                  Math.ceil(remainingAt(runtime, now)),
+                ),
+                updatedAt: now,
+              };
+            }
+          }
+          return {
+            ...current,
+            activePhase: phaseId,
+            phases,
+            lockedPhase: current.globalLocked ? phaseId : null,
           };
         },
       );
@@ -640,6 +684,7 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
       backendSync,
       startPhase,
       pausePhase,
+      restartPhase,
       completePhase,
       resetPhases,
       setGlobalLock,
@@ -654,6 +699,7 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
       completePhase,
       pausePhase,
       resetPhases,
+      restartPhase,
       setGlobalLock,
       setParticipantMeta,
       startPhase,

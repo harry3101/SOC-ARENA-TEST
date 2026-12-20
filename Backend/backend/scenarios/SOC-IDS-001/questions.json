@@ -6,7 +6,7 @@
     "description": "Identify the starting endpoint host from process creation telemetry.",
     "answer_type": "string",
     "difficulty": "Easy",
-    "points": 10,
+    "points": 2,
     "order": 1
   },
   {
@@ -16,7 +16,7 @@
     "description": "Identify the script host process launched on the workstation.",
     "answer_type": "string",
     "difficulty": "Easy",
-    "points": 10,
+    "points": 3,
     "order": 2
   },
   {
@@ -26,7 +26,7 @@
     "description": "Review process ownership and session user fields.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 4,
     "order": 3
   },
   {
@@ -36,7 +36,7 @@
     "description": "Trace parent-child process lineage in endpoint logs.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 5,
     "order": 4
   },
   {
@@ -56,7 +56,7 @@
     "description": "Inspect outbound port 22 network connection logs from the initial workstation.",
     "answer_type": "string",
     "difficulty": "Easy",
-    "points": 10,
+    "points": 2,
     "order": 6
   },
   {
@@ -66,7 +66,7 @@
     "description": "Analyze SSH authentication telemetry on the IDS sensor.",
     "answer_type": "string",
     "difficulty": "Easy",
-    "points": 10,
+    "points": 3,
     "order": 7
   },
   {
@@ -76,7 +76,7 @@
     "description": "Review process creation logs on IDS-SENSOR-01 for rule inspection commands.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 4,
     "order": 8
   },
   {
@@ -86,7 +86,7 @@
     "description": "Examine file modification events on the sensor for alert suppression changes.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 5,
     "order": 9
   },
   {
@@ -106,7 +106,7 @@
     "description": "Identify the target hostname and IP address in the internal server segment.",
     "answer_type": "string",
     "difficulty": "Easy",
-    "points": 10,
+    "points": 2,
     "order": 11
   },
   {
@@ -116,7 +116,7 @@
     "description": "Review remote authentication records on SRV-INT-01.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 3,
     "order": 12
   },
   {
@@ -126,7 +126,7 @@
     "description": "Inspect outbound and inbound network connection metadata.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 4,
     "order": 13
   },
   {
@@ -136,7 +136,7 @@
     "description": "Trace post-authentication process lineage on SRV-INT-01.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 5,
     "order": 14
   },
   {
@@ -156,7 +156,7 @@
     "description": "Identify the target database host connected to from 10.20.2.10.",
     "answer_type": "string",
     "difficulty": "Easy",
-    "points": 10,
+    "points": 2,
     "order": 16
   },
   {
@@ -166,7 +166,7 @@
     "description": "Review database authentication telemetry on DB-SRV-01.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 3,
     "order": 17
   },
   {
@@ -176,7 +176,7 @@
     "description": "Check internal network telemetry between the two hosts.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 4,
     "order": 18
   },
   {
@@ -186,7 +186,7 @@
     "description": "Inspect database query logs for bulk export statements.",
     "answer_type": "string",
     "difficulty": "Hard",
-    "points": 10,
+    "points": 5,
     "order": 19
   },
   {
@@ -206,7 +206,7 @@
     "description": "Identify the host where collected data was staged prior to egress.",
     "answer_type": "string",
     "difficulty": "Easy",
-    "points": 10,
+    "points": 2,
     "order": 21
   },
   {
@@ -216,7 +216,7 @@
     "description": "Identify local archive or staging activity preceding transfer.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 3,
     "order": 22
   },
   {
@@ -226,7 +226,7 @@
     "description": "Identify the process or utility involved in staging or sending data.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 4,
     "order": 23
   },
   {
@@ -236,7 +236,7 @@
     "description": "Identify the outbound connection tied to the exfiltration attempt.",
     "answer_type": "string",
     "difficulty": "Medium",
-    "points": 10,
+    "points": 5,
     "order": 24
   },
   {

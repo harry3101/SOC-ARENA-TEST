@@ -3,14 +3,12 @@ import { Radio, Search, TerminalSquare, X } from "lucide-react";
 
 import { useArena } from "@/app/providers/arena-context";
 import { useActivePhaseView } from "@/features/arena/hooks/useActivePhaseView";
-import { ATTACKER_STAGES } from "@/features/arena/hooks/useAttackerProgression";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/format";
-import { phaseCodeFromNumber, phaseNumberFromId } from "@/lib/phaseId";
+import { phaseNumberFromId } from "@/lib/phaseId";
 import type { EventRecord } from "@/types/api";
 
 type SeverityBucket = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO";
-type SubphaseFilter = "ALL" | "RECON" | "INITIAL_ACCESS" | "EXECUTION" | "EXFILTRATION";
 
 const SEVERITY_ORDER: SeverityBucket[] = [
   "CRITICAL",
@@ -18,14 +16,6 @@ const SEVERITY_ORDER: SeverityBucket[] = [
   "MEDIUM",
   "LOW",
   "INFO",
-];
-
-const SUBPHASE_FILTERS: { id: SubphaseFilter; label: string }[] = [
-  { id: "ALL", label: "ALL STAGES" },
-  { id: "INITIAL_ACCESS", label: "INITIAL ACCESS" },
-  { id: "RECON", label: "RECON" },
-  { id: "EXECUTION", label: "EXECUTION" },
-  { id: "EXFILTRATION", label: "EXFIL" },
 ];
 
 function severityBucket(severity?: string): SeverityBucket {
@@ -61,26 +51,18 @@ function rowAccent(bucket: SeverityBucket): string {
   return "border-l-transparent";
 }
 
-type KillChainStage = Exclude<SubphaseFilter, "ALL">;
-
-function normalizeSubphase(event: EventRecord): KillChainStage | null {
-  const raw = (event.subphaseId || event.subphaseTitle || "").trim().toUpperCase();
-  if (!raw) return null;
-  const compact = raw.replace(/[\s-]+/g, "_");
-  if (compact.includes("EXFIL")) return "EXFILTRATION";
-  if (compact.includes("EXECUTION")) return "EXECUTION";
-  if (compact.includes("INITIAL")) return "INITIAL_ACCESS";
-  if (compact.includes("RECON")) return "RECON";
-  return null;
-}
-
-function subphaseLabel(event: EventRecord): string {
-  const stage = normalizeSubphase(event);
-  if (stage === "INITIAL_ACCESS") return ATTACKER_STAGES[0];
-  if (stage === "RECON") return ATTACKER_STAGES[1];
-  if (stage === "EXECUTION") return ATTACKER_STAGES[2];
-  if (stage === "EXFILTRATION") return ATTACKER_STAGES[3];
-  return event.subphaseTitle || event.subphaseId || "—";
+function packetText(event: EventRecord): string {
+  return (
+    event.message ??
+    ([
+      event.eventType,
+      event.processName,
+      event.sourceIp,
+      event.destinationIp,
+    ]
+      .filter(Boolean)
+      .join(" · ") || "Scenario event")
+  );
 }
 
 function searchableText(event: EventRecord): string {
@@ -94,9 +76,7 @@ function searchableText(event: EventRecord): string {
     event.sourceIp,
     event.destinationIp,
     event.processName,
-    event.message,
-    event.subphaseId,
-    event.subphaseTitle,
+    packetText(event),
   ]
     .filter(Boolean)
     .join(" ")
@@ -115,7 +95,6 @@ export function SiemLogsPanel() {
   const phase = useActivePhaseView();
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState<SeverityBucket | "ALL">("ALL");
-  const [subphase, setSubphase] = useState<SubphaseFilter>("ALL");
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
@@ -123,7 +102,7 @@ export function SiemLogsPanel() {
     void ensureEvents(true);
   }, [ensureEvents, phase.number, phase.status]);
 
-  // Strict active-phase SIEM — never show another phase's logs.
+  // Keep phase scoping internal so analysts do not get phase/stage labels.
   const phaseScoped = useMemo(
     () =>
       events.filter(
@@ -132,7 +111,6 @@ export function SiemLogsPanel() {
     [events, phase.number],
   );
 
-  // Oldest→newest so kill-chain stages read top-to-bottom as the bar advances.
   const ordered = useMemo(
     () =>
       [...phaseScoped].sort((left, right) => {
@@ -157,32 +135,15 @@ export function SiemLogsPanel() {
     return next;
   }, [ordered]);
 
-  const subphaseCounts = useMemo(() => {
-    const next: Record<KillChainStage, number> = {
-      RECON: 0,
-      INITIAL_ACCESS: 0,
-      EXECUTION: 0,
-      EXFILTRATION: 0,
-    };
-    for (const event of ordered) {
-      const stage = normalizeSubphase(event);
-      if (stage) next[stage] += 1;
-    }
-    return next;
-  }, [ordered]);
-
   const filtered = useMemo(() => {
     const needle = deferredQuery.trim().toLowerCase();
     return ordered.filter((event) => {
       const bucket = severityBucket(event.severity);
       if (severity !== "ALL" && bucket !== severity) return false;
-      if (subphase !== "ALL" && normalizeSubphase(event) !== subphase) {
-        return false;
-      }
       if (!needle) return true;
       return searchableText(event).includes(needle);
     });
-  }, [ordered, severity, subphase, deferredQuery]);
+  }, [ordered, severity, deferredQuery]);
 
   const live = streamStatus === "open" || streamStatus === "connecting";
 
@@ -199,8 +160,7 @@ export function SiemLogsPanel() {
               Live SIEM telemetry
             </p>
             <p className="text-[10px] uppercase tracking-[0.1em] text-soc-dim">
-              {phaseCodeFromNumber(phase.number)} · {filtered.length} shown /{" "}
-              {eventsTotal || events.length} catalog
+              {filtered.length} shown / {eventsTotal || events.length} catalog
             </p>
           </div>
           <span
@@ -269,33 +229,6 @@ export function SiemLogsPanel() {
         </div>
       </header>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-soc-border-soft bg-soc-bg/30 px-4 py-1.5">
-        <span className="mr-1 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-soc-dim">
-          Kill chain
-        </span>
-        {SUBPHASE_FILTERS.map((filter) => {
-          const count =
-            filter.id === "ALL"
-              ? ordered.length
-              : subphaseCounts[filter.id];
-          return (
-            <button
-              key={filter.id}
-              type="button"
-              onClick={() => setSubphase(filter.id)}
-              className={cn(
-                "rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.1em] transition-colors",
-                subphase === filter.id
-                  ? "border-soc-cyan/50 bg-soc-cyan/10 text-soc-cyan"
-                  : "border-soc-border bg-soc-bg/60 text-soc-dim hover:text-soc-text",
-              )}
-            >
-              {filter.label} {count}
-            </button>
-          );
-        })}
-      </div>
-
       <div className="min-h-0 flex-1 overflow-y-auto">
         {eventsStatus === "loading" && events.length === 0 ? (
           <div className="space-y-1.5 p-3" aria-hidden="true">
@@ -311,14 +244,14 @@ export function SiemLogsPanel() {
               </p>
               <p className="mt-1 text-[11px] leading-5 text-soc-dim">
                 {eventsError ??
-                  "Waiting for Ops Command — SIEM stays empty until an operator starts the phase. Logs then appear in order: Initial Access → Recon → Execution → Exfiltration."}
+                  "Waiting for Ops Command. Packets appear here after an operator starts the run."}
               </p>
             </div>
           </div>
         ) : filtered.length === 0 ? (
           <div className="grid h-full min-h-24 place-items-center px-4 text-center">
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-soc-dim">
-              No events match this filter.
+              No packets match this filter.
             </p>
           </div>
         ) : (
@@ -326,21 +259,17 @@ export function SiemLogsPanel() {
             <thead className="sticky top-0 z-10 bg-soc-panel-2 text-[9px] uppercase tracking-[0.12em] text-soc-dim">
               <tr className="border-b border-soc-border">
                 <th className="w-[5.5rem] px-3 py-1.5 text-left font-semibold">Time</th>
-                <th className="w-[4.5rem] px-2 py-1.5 text-left font-semibold">Phase</th>
-                <th className="w-[6.5rem] px-2 py-1.5 text-left font-semibold">Stage</th>
                 <th className="w-[5.5rem] px-2 py-1.5 text-left font-semibold">Severity</th>
                 <th className="w-[9rem] px-2 py-1.5 text-left font-semibold">Event</th>
                 <th className="w-[8.5rem] px-2 py-1.5 text-left font-semibold">Host</th>
                 <th className="w-[7rem] px-2 py-1.5 text-left font-semibold">Actor</th>
-                <th className="px-3 py-1.5 text-left font-semibold">Message</th>
+                <th className="px-3 py-1.5 text-left font-semibold">Packets</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((event) => {
                 const bucket = severityBucket(event.severity);
-                const eventPhase =
-                  phaseNumberFromId(event.phaseId) ?? phase.number;
-                const stage = subphaseLabel(event);
+                const packets = packetText(event);
                 return (
                   <tr
                     key={event.id}
@@ -351,15 +280,6 @@ export function SiemLogsPanel() {
                   >
                     <td className="whitespace-nowrap px-3 py-1.5 text-soc-dim">
                       {formatTime(event.timestamp)}
-                    </td>
-                    <td className="px-2 py-1.5 font-mono text-[9px] text-soc-cyan">
-                      {phaseCodeFromNumber(eventPhase)}
-                    </td>
-                    <td
-                      className="truncate px-2 py-1.5 font-mono text-[9px] text-soc-amber"
-                      title={event.subphaseId || stage}
-                    >
-                      {stage}
                     </td>
                     <td className="px-2 py-1.5">
                       <span
@@ -388,17 +308,9 @@ export function SiemLogsPanel() {
                     <td className="px-3 py-1.5 text-soc-text/90">
                       <span
                         className="line-clamp-2 break-words"
-                        title={event.message}
+                        title={packets}
                       >
-                        {event.message ??
-                          ([
-                            event.eventType,
-                            event.processName,
-                            event.sourceIp,
-                            event.destinationIp,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ") || "Scenario event")}
+                        {packets}
                       </span>
                       {event.sourceIp || event.destinationIp ? (
                         <span className="mt-0.5 block truncate text-[9px] text-soc-dim">

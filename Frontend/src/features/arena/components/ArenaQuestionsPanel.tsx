@@ -213,8 +213,14 @@ function SubmissionFeedback({ result }: { result: SubmissionResultData }) {
         </div>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[9px] uppercase tracking-[0.1em]">
-        <span className="rounded border border-soc-border bg-soc-bg/60 px-1.5 py-0.5 text-soc-emerald">
-          +{result.pointsAwarded} pts
+        <span
+          className={cn(
+            "rounded border border-soc-border bg-soc-bg/60 px-1.5 py-0.5",
+            result.pointsAwarded < 0 ? "text-soc-red" : "text-soc-emerald",
+          )}
+        >
+          {result.pointsAwarded > 0 ? "+" : ""}
+          {result.pointsAwarded} pts
         </span>
         {result.totalScore !== undefined ? (
           <span className="rounded border border-soc-border bg-soc-bg/60 px-1.5 py-0.5 text-soc-text">
@@ -315,7 +321,7 @@ export function ArenaQuestionsPanel() {
               Investigation questions
             </p>
             <p className="text-[10px] uppercase tracking-[0.1em] text-soc-dim">
-              Backend-verified flags
+              Q1 2 · Q2 3 · Q3 4 · Q4 5 · Q5 10 · 2 free attempts, then −2 · Q6 no negative
             </p>
           </div>
         </div>
@@ -370,10 +376,17 @@ export function ArenaQuestionsPanel() {
                   >
                     {question.completed ? (
                       <CheckCircle2 className="h-3 w-3 text-soc-emerald" />
+                    ) : question.locked ? (
+                      <span className="h-1.5 w-1.5 rounded-full bg-soc-dim" />
                     ) : (
                       <span className="h-1.5 w-1.5 rounded-full bg-soc-amber" />
                     )}
                     Q{String(index + 1).padStart(2, "0")}
+                    {question.optional ? (
+                      <span className="text-[9px] font-normal text-soc-cyan">
+                        {question.locked ? "LOCKED" : "OPTIONAL"}
+                      </span>
+                    ) : null}
                     <span className="text-[9px] font-normal">
                       {question.points > 0
                         ? `${question.points} pts`
@@ -402,7 +415,11 @@ export function ArenaQuestionsPanel() {
                           : "border-soc-amber/35 bg-soc-amber/10 text-soc-amber",
                       )}
                     >
-                      {activeQuestion.completed ? "SOLVED" : "UNSOLVED"}
+                      {activeQuestion.completed
+                        ? "SOLVED"
+                        : activeQuestion.locked
+                          ? "LOCKED"
+                          : "UNSOLVED"}
                     </span>
                     <span className="rounded border border-soc-border bg-soc-panel px-1.5 py-0.5 font-mono text-[9px] font-bold tabular-nums text-soc-text">
                       {activeQuestion.points > 0
@@ -434,6 +451,13 @@ export function ArenaQuestionsPanel() {
                     This objective is already verified by the backend. No further
                     submission is required.
                   </p>
+                ) : activeQuestion.locked ? (
+                  <p className="flex items-start gap-1.5 rounded border border-soc-border bg-soc-bg/70 px-2.5 py-2 text-[11px] leading-5 text-soc-muted">
+                    <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    Optional question unlocks when every other question in this
+                    phase is solved with time remaining. Optional questions have
+                    no negative marking.
+                  </p>
                 ) : (
                   <ArenaAnswerForm
                     key={activeQuestion.id}
@@ -442,6 +466,13 @@ export function ArenaQuestionsPanel() {
                     onSubmit={handleSubmit}
                   />
                 )}
+                {!activeQuestion.locked ? (
+                  <p className="font-mono text-[9px] leading-4 text-soc-dim">
+                    {activeQuestion.optional || activeQuestion.negativeMarkPoints <= 0
+                      ? "No negative marking on this question."
+                      : `${activeQuestion.freeAttempts} free attempts, then −${activeQuestion.negativeMarkPoints} pts.`}
+                  </p>
+                ) : null}
 
                 <p className="font-mono text-[9px] leading-4 text-soc-dim">
                   Scoring, answer validation, and point awards are authoritative on

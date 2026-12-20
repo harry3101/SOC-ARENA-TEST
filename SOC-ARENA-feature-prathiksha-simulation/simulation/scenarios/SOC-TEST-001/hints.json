@@ -1,4 +1,4 @@
-﻿{
+{
   "Q001": [
     "Check the process creation logs for unexpected command lines.",
     "Look for parent-process anomalies associated with userinit or services."

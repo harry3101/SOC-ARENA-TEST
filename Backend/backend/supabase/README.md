@@ -3,15 +3,18 @@
 PostgreSQL persistence for participants, submissions, scores, ops state, and audit.
 FastAPI is the only client. The Frontend never receives the service role key.
 
-Live questions still load from Nagasai JSON. Live SIEM logs still load from Pratiksha JSONL.
-Supabase stores the durable arena state so Render restarts do not wipe scores.
+Scoring: Q1=2, Q2=3, Q3=4, Q4=5, Q5=10. Each required question allows 2 free attempts. From attempt 3 onward, every submission deducts 2 points. Optional Q6 questions have no negative marking and unlock only after the other questions in the phase are solved with time remaining.
+
+When Supabase is configured, FastAPI publishes and hydrates questions, answer keys, hints, and SIEM events. Grading then reads `answer_keys`. Supabase also stores durable arena state so Render restarts do not wipe scores.
 
 ## Entity model (no N+1)
 
 | Entity | Key | Notes |
 | --- | --- | --- |
 | `participants` | `participant_id` | Analyst identity + avatar |
+| `accounts` | `id` | Login username/email + password hash |
 | `scenarios` | `scenario_id` | SOC-IDS-001 etc. |
+| `events` | `(scenario_id, event_id)` | SIEM packets |
 | `questions` | `(scenario_id, question_id)` | Public text only |
 | `answer_keys` | `(scenario_id, question_id)` | Private; service_role only |
 | `hints` | `(scenario_id, question_id, hint_id)` | Optional |
@@ -31,8 +34,11 @@ Startup hydrate is 3 batched selects (`participants`, `submissions`, `completed_
 2. Wait until the project is healthy
 3. Open **SQL Editor** → **New query**
 4. Paste and run **`schema.sql`** (this folder)
-5. Paste and run **`seed.sql`**
-6. Confirm Table Editor shows `participants`, `questions` (31 rows), `ops_state`
+5. Run **`migrations/20261219120000_accounts.sql`**
+6. Run **`migrations/20261219160000_negative_marking.sql`**
+7. Paste and run **`seed.sql`**
+8. Publish private catalog rows with `python scripts/publish_catalog.py`
+9. Confirm Table Editor shows `participants`, `questions` (31 rows), `ops_state`
 
 If the project already had the older two migrations, skip `schema.sql` table creates and instead run:
 
@@ -85,4 +91,4 @@ Do **not** add these vars to `soc-arena-web`.
 python Backend/backend/scripts/generate_supabase_seed.py
 ```
 
-Then re-run `seed.sql` in the SQL Editor.
+Then re-run `seed.sql` in the SQL Editor and publish the catalog again.

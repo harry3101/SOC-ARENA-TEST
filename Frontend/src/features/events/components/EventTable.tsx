@@ -46,7 +46,7 @@ export function EventTable({
             <th className="px-3 py-2.5 font-semibold">Hostname</th>
             <th className="px-3 py-2.5 font-semibold">User</th>
             <th className="px-3 py-2.5 font-semibold">Process</th>
-            <th className="px-3 py-2.5 font-semibold">Message</th>
+            <th className="px-3 py-2.5 font-semibold">Packets</th>
             <th className="px-4 py-2.5 text-right font-semibold">Inspect</th>
           </tr>
         </thead>

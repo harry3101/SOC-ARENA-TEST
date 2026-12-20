@@ -1,7 +1,12 @@
 import { apiGet, apiPost, apiPut } from "@/services/apiClient";
 import type { OpsState } from "@/features/ops/types";
 
-export type OpsPhaseAction = "start" | "pause" | "resume" | "complete";
+export type OpsPhaseAction =
+  | "start"
+  | "pause"
+  | "resume"
+  | "restart"
+  | "complete";
 
 function asOpsState(payload: unknown): OpsState {
   return payload as OpsState;

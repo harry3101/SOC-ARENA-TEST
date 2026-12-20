@@ -362,7 +362,7 @@ class TestEventGenerator:
             gen.generate()
 
     def test_run_pipeline_routes_soc_ids_001(self):
-        """run_pipeline must route SOC-IDS-001 to its dedicated generator and produce 20 events."""
+        """run_pipeline must route SOC-IDS-001 to its dedicated exporter and produce 100 Phase 2 hybrid events."""
         from simulation.main import run_pipeline
         import json
 
@@ -372,10 +372,18 @@ class TestEventGenerator:
         events_p = PROJECT_ROOT / "output" / "SOC-IDS-001" / "events.jsonl"
         assert events_p.exists()
         lines = [json.loads(line) for line in events_p.read_text(encoding="utf-8").splitlines() if line.strip()]
-        assert len(lines) == 20
+        assert len(lines) == 100
 
-        # Verify Q005 is suricatasc
-        evt_1019 = next((e for e in lines if e.get("event_id") == "EVT-1019"), None)
-        assert evt_1019 is not None
-        assert evt_1019.get("process_name") == "suricatasc"
-        assert evt_1019.get("data", {}).get("command_line") == "suricatasc -c reload-rules"
+        # Verify Attack 2 key evidence (POST /api/upload and SSH lateral hop as svc_web)
+        upload = next(
+            (e for e in lines if e.get("event_type") == "web_access" and e.get("data", {}).get("uri_path") == "/api/upload"),
+            None,
+        )
+        assert upload is not None
+        assert upload.get("data", {}).get("http_status") == 200
+        ssh_hop = next(
+            (e for e in lines if e.get("event_type") == "authentication" and e.get("username") == "svc_web"),
+            None,
+        )
+        assert ssh_hop is not None
+        assert ssh_hop.get("hostname") == "SRV-APP-04"

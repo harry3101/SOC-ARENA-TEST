@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "question_id": "Q001",
     "prompt": "What URI path was targeted during the command injection attack?",

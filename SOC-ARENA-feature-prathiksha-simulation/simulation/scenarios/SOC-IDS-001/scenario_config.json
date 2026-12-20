@@ -1,99 +1,112 @@
 {
   "scenario_id": "SOC-IDS-001",
   "phase_id": "PHASE-02",
-  "phase_name": "Direct Access & Compromise of IDS",
-  "title": "5-Phase Cyber Kill Chain: IDS Compromise & Lateral Pivot",
-  "version": "1.0",
-  "description": "Defensive telemetry for Phase 2: Direct Access & Compromise of IDS. Covers pivot from WS-014 PowerShell foothold via SSH to IDS-SENSOR-01, credential access from support backup, Suricata alert rule searching, rule disabling via disable.conf and sed, threshold suppression for lateral subnets, and non-blocking ruleset reload.",
-  "seed": 42,
-  "start_time": "2026-11-18T09:13:20Z",
-  "target_event_count": 20,
+  "phase_name": "Exposed Service-to-Lateral Pivot",
+  "title": "Hybrid Attack Chains: Log Triage & Artifact Decryption",
+  "version": "2.0",
+  "description": "Phase 2 of the 5-phase Hybrid Attack Chains storyline: edge HTTP POST /api/upload (HTTP 200) on WEB-DMZ-01 (10.20.0.15) from 185.220.101.8, nginx spawning /bin/sh reconnaissance, Zeek/NetFlow internal port scan of 10.20.4.0/24, and SSH lateral hop as svc_web to SRV-APP-04 (10.20.4.10). 100 events (85 benign, 15 chain).",
+  "seed": 20261219,
+  "start_time": "2026-11-20T09:25:00Z",
+  "target_event_count": 100,
+  "benign_ratio": 0.85,
+  "shared_pivot_keys": {
+    "primary_user": "a.sharma",
+    "service_user": "svc_web",
+    "session_id": "sess_98f2a",
+    "external_ip": "185.220.101.8",
+    "external_asn": "AS205100"
+  },
   "hosts": [
     {
       "hostname": "WS-014",
-      "primary_user": "analyst-user",
+      "primary_user": "a.sharma",
       "role": "workstation",
       "ip_address": "10.20.1.14"
     },
     {
-      "hostname": "IDS-SENSOR-01",
-      "primary_user": "ids_admin",
-      "role": "ids_sensor",
-      "ip_address": "10.20.1.50"
+      "hostname": "WEB-DMZ-01",
+      "primary_user": "svc_web",
+      "role": "dmz_web_server",
+      "ip_address": "10.20.0.15"
+    },
+    {
+      "hostname": "SRV-APP-04",
+      "primary_user": "svc_web",
+      "role": "internal_app_pivot",
+      "ip_address": "10.20.4.10"
+    },
+    {
+      "hostname": "DB-SRV-01",
+      "primary_user": "db_admin",
+      "role": "database_backup_server",
+      "ip_address": "10.20.4.20"
     }
   ],
   "baseline_processes": [
     {
-      "pid": 1840,
-      "process_name": "explorer.exe",
-      "host": "WS-014",
-      "description": "Windows Explorer shell process"
+      "pid": 1,
+      "process_name": "systemd",
+      "host": "WEB-DMZ-01",
+      "description": "Linux service manager"
     },
     {
-      "pid": 2200,
-      "process_name": "cmd.exe",
-      "host": "WS-014",
-      "description": "Windows Command Processor (interactive terminal host)"
+      "pid": 1420,
+      "process_name": "nginx",
+      "host": "WEB-DMZ-01",
+      "description": "DMZ web server worker"
     },
     {
       "pid": 1,
       "process_name": "systemd",
-      "host": "IDS-SENSOR-01",
-      "description": "Linux system and service manager"
+      "host": "SRV-APP-04",
+      "description": "Linux service manager"
     },
     {
-      "pid": 912,
+      "pid": 1088,
       "process_name": "sshd",
-      "host": "IDS-SENSOR-01",
-      "description": "OpenSSH daemon service listener"
+      "host": "SRV-APP-04",
+      "description": "OpenSSH daemon"
     }
   ],
   "evidence_requirements": [
     {
-      "id": "ssh_outbound_connection",
-      "description": "SSH network connection from foothold WS-014 to IDS sensor 10.20.1.50:22",
+      "id": "edge_http_upload",
+      "description": "Edge HTTP POST /api/upload returning status 200 on WEB-DMZ-01",
+      "match": {
+        "event_type": "web_access",
+        "host": "WEB-DMZ-01",
+        "method": "POST",
+        "uri_path": "/api/upload",
+        "http_status": 200
+      }
+    },
+    {
+      "id": "nginx_child_shell",
+      "description": "nginx spawning child shell /bin/sh on WEB-DMZ-01",
+      "match": {
+        "event_type": "process_creation",
+        "host": "WEB-DMZ-01",
+        "parent_process_name": "nginx",
+        "process_name": "sh"
+      }
+    },
+    {
+      "id": "internal_port_scan",
+      "description": "Zeek/NetFlow internal port scan from DMZ to 10.20.4.0/24",
       "match": {
         "event_type": "network_connection",
-        "process_name": "ssh.exe",
-        "destination_ip": "10.20.1.50",
-        "destination_port": 22
+        "host": "WEB-DMZ-01",
+        "target_subnet": "10.20.4.0/24"
       }
     },
     {
-      "id": "sensor_ssh_authentication",
-      "description": "SSH publickey authentication accepted for ids_admin on IDS-SENSOR-01",
+      "id": "ssh_lateral_hop",
+      "description": "SSH publickey authentication accepted for svc_web on SRV-APP-04",
       "match": {
         "event_type": "authentication",
-        "host": "IDS-SENSOR-01",
-        "username": "ids_admin"
-      }
-    },
-    {
-      "id": "suricata_rule_grep",
-      "description": "Grep process searching for SID 2018932 across Suricata rules",
-      "match": {
-        "event_type": "process_creation",
-        "host": "IDS-SENSOR-01",
-        "process_name": "grep"
-      }
-    },
-    {
-      "id": "threshold_file_modification",
-      "description": "Modification of /etc/suricata/threshold.config to suppress alerts",
-      "match": {
-        "event_type": "file_event",
-        "host": "IDS-SENSOR-01",
-        "action": "modify",
-        "file_path": "/etc/suricata/threshold.config"
-      }
-    },
-    {
-      "id": "suricata_service_reload",
-      "description": "Execution of suricatasc to reload rules without daemon restart",
-      "match": {
-        "event_type": "process_creation",
-        "host": "IDS-SENSOR-01",
-        "process_name": "suricatasc"
+        "host": "SRV-APP-04",
+        "username": "svc_web",
+        "auth_package": "ssh-publickey"
       }
     }
   ]

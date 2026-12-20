@@ -26,13 +26,38 @@ def _sql_json(value: object) -> str:
     return "'" + json.dumps(value, ensure_ascii=False).replace("'", "''") + "'::jsonb"
 
 
+QUESTION_POINTS_BY_SLOT = {1: 2, 2: 3, 3: 4, 4: 5, 5: 10}
+
+
+def _question_slot(question_id: str, order: int) -> int:
+    tail = question_id.upper().rsplit("Q", 1)
+    if len(tail) == 2 and tail[1].isdigit():
+        return int(tail[1])
+    return order
+
+
+def question_points(item: dict, order: int) -> int:
+    question_id = str(item.get("question_id") or item.get("id") or f"Q{order:03d}")
+    slot = _question_slot(question_id, order)
+    if item.get("optional") is True or slot >= 6:
+        try:
+            explicit = int(item.get("points") or 0)
+        except (TypeError, ValueError):
+            explicit = 0
+        return explicit if explicit > 0 else 10
+    if slot in QUESTION_POINTS_BY_SLOT:
+        return QUESTION_POINTS_BY_SLOT[slot]
+    try:
+        return int(item.get("points") or 10)
+    except (TypeError, ValueError):
+        return 10
+
+
 def scenario_points(questions: list[dict]) -> int:
     total = 0
-    for item in questions:
-        try:
-            total += int(item.get("points") or 10)
-        except (TypeError, ValueError):
-            total += 10
+    for index, item in enumerate(questions, start=1):
+        if isinstance(item, dict):
+            total += question_points(item, index)
     return total
 
 
@@ -99,9 +124,9 @@ def main() -> None:
             prompt = str(item.get("prompt") or item.get("question_text") or qid)
             description_q = str(item.get("description") or "")
             qtype = str(item.get("answer_type") or item.get("question_type") or "string")
-            points = int(item.get("points") or 10)
             phase_id = item.get("phase_id")
             order = int(item.get("order") or index)
+            points = question_points(item, order)
             difficulty_q = item.get("difficulty") or ""
             phase_sql = _sql_str(phase_id) if phase_id else "null"
             question_rows.append(

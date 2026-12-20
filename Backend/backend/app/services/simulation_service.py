@@ -90,6 +90,9 @@ def _sync_story_into_simulation(scenario_id: str) -> None:
     sim_dir = SIMULATION_SCENARIOS_DIR / scenario_id
     if not story_dir.is_dir():
         raise KeyError(f"Unknown scenario: {scenario_id}")
+    # SOC-IDS-001 logs pack is authored in the simulation folder and only read.
+    if scenario_id == "SOC-IDS-001":
+        return
     sim_dir.mkdir(parents=True, exist_ok=True)
     for name in (
         "scenario.json",
@@ -98,8 +101,16 @@ def _sync_story_into_simulation(scenario_id: str) -> None:
         "evidence_selectors.json",
     ):
         source = story_dir / name
-        if source.is_file():
-            shutil.copy2(source, sim_dir / name)
+        target = sim_dir / name
+        if not source.is_file():
+            continue
+        if target.is_file():
+            try:
+                if _read_json(source) == _read_json(target):
+                    continue
+            except (OSError, ValueError):
+                pass
+        shutil.copy2(source, target)
 
 
 def _artifact_roots(scenario_id: str) -> list[Path]:
@@ -191,7 +202,24 @@ def _ensure_artifacts(scenario_id: str) -> tuple[list[dict[str, Any]], list[dict
 
 def ensure_event_data(scenario_id: str) -> list[dict[str, Any]]:
     if scenario_id not in state.events:
-        return _ensure_artifacts(scenario_id)[0]
+        from app.db.catalog import db_events, publish_scenario
+        from app.db.client import supabase_enabled
+
+        if supabase_enabled():
+            stored = db_events(scenario_id)
+            if stored:
+                state.events[scenario_id] = stored
+                state.evaluator_events.setdefault(scenario_id, stored)
+                state.visible_events.setdefault(scenario_id, [])
+                state.event_arrivals.setdefault(scenario_id, [])
+                return stored
+        events = _ensure_artifacts(scenario_id)[0]
+        if supabase_enabled():
+            try:
+                publish_scenario(scenario_id, events)
+            except Exception:
+                pass
+        return events
     return state.events[scenario_id]
 
 

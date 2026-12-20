@@ -130,6 +130,10 @@ DEFAULT_SCENARIO_ID = (
     os.environ.get("SOC_DEFAULT_SCENARIO_ID") or "SOC-IDS-001"
 ).strip() or "SOC-IDS-001"
 DEFAULT_PARTICIPANT_ID = "analyst-01"
+# First two submissions per question are unmarked. Every later attempt
+# deducts NEGATIVE_MARK_POINTS, including a late correct solve.
+FREE_ATTEMPTS_PER_QUESTION = 2
+NEGATIVE_MARK_POINTS = 2
 API_BASE_URL = os.environ.get("API_BASE_URL", "http://localhost:8000")
 # When true (default), backend starts log/question simulation on boot.
 AUTO_START_SIMULATION = (
@@ -139,9 +143,16 @@ AUTO_START_SIMULATION = (
 
 # Supabase (optional). When both are set, arena scoring state persists in Postgres.
 # Use the service_role key on the backend only — never ship it to the Frontend.
-SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
+SUPABASE_URL = (
+    os.environ.get("SUPABASE_URL")
+    or os.environ.get("NEXT_PUBLIC_SUPABASE_URL")
+    or ""
+).strip().rstrip("/")
+# Service role / secret only. Never use the publishable/anon key here.
 SUPABASE_SERVICE_ROLE_KEY = (
-    os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or ""
+    os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    or os.environ.get("SUPABASE_SECRET_KEY")
+    or ""
 ).strip()
 
 for source_dir in (ROOT_DIR, STORY_ROOT, SIMULATION_SOURCE_DIR):

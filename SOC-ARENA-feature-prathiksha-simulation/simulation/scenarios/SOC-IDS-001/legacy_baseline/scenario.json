@@ -1,0 +1,8 @@
+{
+  "scenario_id": "SOC-IDS-001",
+  "title": "5-Phase Cyber Kill Chain: IDS Compromise & Lateral Pivot",
+  "description": "Investigate defensive telemetry for Phase 2: Direct Access & Compromise of IDS. Using the initial PowerShell foothold on WS-014, trace how the IDS sensor was accessed, modified, and alert rules suppressed.",
+  "difficulty": "Medium",
+  "version": "1.0",
+  "template_type": "ids_compromise_investigation"
+}

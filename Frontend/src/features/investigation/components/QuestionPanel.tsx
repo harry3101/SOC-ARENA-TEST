@@ -141,7 +141,15 @@ export function QuestionPanel({
 
         {result ? <SubmissionResult result={result} /> : null}
 
-        {completed ? (
+        {question.locked ? (
+          <div className="flex items-start gap-2 rounded-lg border border-arena-border bg-arena-panel-2 px-3 py-2.5 text-xs leading-5 text-arena-muted">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Optional question unlocks when every other question is solved with
+              time remaining. Optional questions have no negative marking.
+            </span>
+          </div>
+        ) : completed ? (
           <div className="flex items-start gap-2 rounded-lg border border-arena-green/25 bg-arena-green/[0.06] px-3 py-2.5 text-xs leading-5 text-arena-green">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <span>

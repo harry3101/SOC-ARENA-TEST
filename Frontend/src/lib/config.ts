@@ -16,7 +16,8 @@ export const EVENT_PAGE_SIZE = 25;
 
 export const PARTICIPANT_STORAGE_KEY = "soc-arena.participant-id";
 export const AUTH_SESSION_STORAGE_KEY = "soc-arena.auth-session";
-export const AUTH_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+export const AUTH_TOKEN_STORAGE_KEY = "soc-arena.jwt-token";
+export const AUTH_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 export const PARTICIPANT_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 /** Cache key for ops state; authoritative source is `/api/ops/*` + SSE. */

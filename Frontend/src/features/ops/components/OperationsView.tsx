@@ -275,11 +275,21 @@ function PhaseCard({
   active: boolean;
   locked: boolean;
 }) {
-  const { startPhase, pausePhase } = useOps();
+  const { startPhase, pausePhase, restartPhase } = useOps();
   const plan = plannedPhase(phaseId);
   const clock = useOpsPhaseClock(phaseId);
   const status = clock.status;
   const progress = clock.progressPercentage;
+
+  function handleRestart() {
+    if (
+      window.confirm(
+        `Restart ${plan.code}? The phase clock resets to ${formatDuration(plan.durationSeconds)} and its logs replay from the first packet.`,
+      )
+    ) {
+      restartPhase(phaseId);
+    }
+  }
 
   return (
     <article
@@ -372,11 +382,9 @@ function PhaseCard({
           <Play className="h-3 w-3" />
           {status === "PAUSED"
             ? "Resume"
-            : status === "COMPLETED"
-              ? "Restart"
-              : status === "RUNNING"
-                ? "Live"
-                : "Start"}
+            : status === "RUNNING"
+              ? "Live"
+              : "Start"}
         </button>
         <button
           type="button"
@@ -386,6 +394,16 @@ function PhaseCard({
         >
           <Pause className="h-3 w-3" />
           Pause
+        </button>
+        <button
+          type="button"
+          onClick={handleRestart}
+          disabled={status === "IDLE"}
+          title={`Restart ${plan.code} from the beginning`}
+          className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded border border-soc-cyan/40 bg-soc-cyan/10 px-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-soc-cyan transition-colors hover:bg-soc-cyan/20 disabled:cursor-not-allowed disabled:opacity-35"
+        >
+          <RotateCcw className="h-3 w-3" />
+          Restart
         </button>
       </div>
     </article>

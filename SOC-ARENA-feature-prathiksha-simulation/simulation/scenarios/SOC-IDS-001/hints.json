@@ -1,1 +1,22 @@
-{}
+{
+  "Q001": [
+    "Check network connection events on WS-014 for connections targeting port 22.",
+    "Identify the destination IP associated with the outbound SSH client process."
+  ],
+  "Q002": [
+    "Examine authentication records on host IDS-SENSOR-01.",
+    "Look for successful publickey logins matching the source IP of the workstation."
+  ],
+  "Q003": [
+    "Search process creation logs on IDS-SENSOR-01 for pattern searching utilities like grep.",
+    "Check for commands inspecting rule definitions under /var/lib/suricata/rules/."
+  ],
+  "Q004": [
+    "Inspect file modification events under /etc/suricata/.",
+    "Look for modifications to files that control rule suppression or thresholds."
+  ],
+  "Q005": [
+    "Look for rule management or socket control commands on IDS-SENSOR-01.",
+    "Check suricatasc executions used to reload rules without restarting the daemon."
+  ]
+}

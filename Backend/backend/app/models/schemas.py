@@ -38,6 +38,10 @@ class Question(APIModel):
     order: int
     answer_fields: list[AnswerField]
     phase_id: str | None = None
+    optional: bool = False
+    locked: bool = False
+    negative_mark_points: int = 2
+    free_attempts: int = 2
     raw: dict[str, Any]
 
 
