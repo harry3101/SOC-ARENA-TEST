@@ -1,28 +1,28 @@
 ﻿{
   "scenario_id": "SOC-IDS-001",
-  "title": "5-Phase Cyber Kill Chain: IDS Compromise & Lateral Pivot",
+  "title": "Hybrid Attack Chains (v2.0): Phishing-to-Disruption",
   "category": "IDS & Network Intrusion",
   "execution_mode": "STRICT_SEQUENTIAL_KILL_CHAIN",
   "difficulty_profile": "EASY_TO_MEDIUM_ONLY",
   "attacker_profile": {
     "alias": "threat_actor_01",
-    "initial_vector": "PowerShell Scripting Automation"
+    "initial_vector": "Phishing-to-Session Hijack (sess_98f2a)"
   },
   "initial_state": {
-    "completed_phase": 1,
-    "completed_context": "Initial PowerShell scripting automation and foothold established",
-    "active_phase": 2
+    "completed_phase": 0,
+    "completed_context": "Ready to launch Phase 1: Phishing-to-Session Hijack",
+    "active_phase": 1
   },
   "phases": [
     {
       "phase_id": "PHASE-01",
       "phase": 1,
       "difficulty": "easy",
-      "status": "COMPLETED",
-      "storyline_stage": "Initial PowerShell Foothold",
+      "status": "ACTIVE",
+      "storyline_stage": "Phishing-to-Session Hijack",
       "kill_chain_mapping": "Exploitation",
       "requires_phase_confirmed": null,
-      "question_prompt": "Identify the unauthorized PowerShell execution telemetry that established the initial workstation foothold.",
+      "question_prompt": "Inspect IdP SignInLogs, DNS queries, and OAuth AuditLogs to trace the phishing callback, impossible travel, TokenReplay, and MailboxRuleCreated forwarding rule tied to sess_98f2a.",
       "expected_verification": "<conceptual_placeholder>",
       "exit_gate": "PHASE_01_CONFIRMED"
     },
@@ -30,11 +30,11 @@
       "phase_id": "PHASE-02",
       "phase": 2,
       "difficulty": "medium",
-      "status": "ACTIVE",
-      "storyline_stage": "Direct Access & Compromise of IDS",
-      "kill_chain_mapping": "Defense Evasion",
+      "status": "LOCKED",
+      "storyline_stage": "Exposed Service-to-Lateral Pivot",
+      "kill_chain_mapping": "Lateral Movement",
       "requires_phase_confirmed": "PHASE-01",
-      "question_prompt": "Trace how the attacker accessed the Intrusion Detection System (IDS) from the initial foothold and disabled detection rules.",
+      "question_prompt": "Trace the HTTP POST /api/upload compromise on WEB-DMZ-01, nginx child shell execution, Zeek internal subnet scan, and SSH publickey lateral pivot as svc_web.",
       "expected_verification": "<conceptual_placeholder>",
       "exit_gate": "PHASE_02_CONFIRMED"
     },
@@ -43,10 +43,10 @@
       "phase": 3,
       "difficulty": "medium",
       "status": "LOCKED",
-      "storyline_stage": "Internal Server Compromise",
-      "kill_chain_mapping": "Lateral Movement",
+      "storyline_stage": "Secret Staging-to-Encoded Payload",
+      "kill_chain_mapping": "Collection",
       "requires_phase_confirmed": "PHASE-02",
-      "question_prompt": "Correlate anomalous remote authentication and privilege changes originating from the compromised IDS to an internal server.",
+      "question_prompt": "Analyze PowerShell 4104 ScriptBlock telemetry referencing /evidence/backup_helper.conf, hidden staging in /var/lib/.bk_cache, PostgreSQL bulk export on DB-SRV-01, and tar archive creation.",
       "expected_verification": "<conceptual_placeholder>",
       "exit_gate": "PHASE_03_CONFIRMED"
     },
@@ -55,10 +55,10 @@
       "phase": 4,
       "difficulty": "medium",
       "status": "LOCKED",
-      "storyline_stage": "Application & Database Server Compromise",
-      "kill_chain_mapping": "Collection",
+      "storyline_stage": "Command Tunnel-to-Encrypted Artifact",
+      "kill_chain_mapping": "Command & Control",
       "requires_phase_confirmed": "PHASE-03",
-      "question_prompt": "Identify abnormal service-account queries and bulk data access across the application and database servers.",
+      "question_prompt": "Correlate /evidence/sync_decoder.py, DNS A/TXT queries, and the Proxy SyncClient/2.1 heartbeat to decode the RC4 C2 destination URI using the Phase 3 password.",
       "expected_verification": "<conceptual_placeholder>",
       "exit_gate": "PHASE_04_CONFIRMED"
     },
@@ -67,10 +67,10 @@
       "phase": 5,
       "difficulty": "medium",
       "status": "LOCKED",
-      "storyline_stage": "Data Exfiltration Attempt",
+      "storyline_stage": "Data Exfiltration-to-Service Disruption",
       "kill_chain_mapping": "Actions on Objectives",
       "requires_phase_confirmed": "PHASE-04",
-      "question_prompt": "Detect local archive staging and unauthorized outbound transfers confirming the data exfiltration attempt.",
+      "question_prompt": "Confirm bulk egress to 203.0.113.80 via POST /v2/archive/ingest, backup service and crontab disruption on DB-SRV-01, and IdP containment via RevokeSession.",
       "expected_verification": "<conceptual_placeholder>",
       "exit_gate": "PHASE_05_CONFIRMED"
     }

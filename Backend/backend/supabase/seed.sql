@@ -23,8 +23,8 @@ insert into public.scenarios (
   ),
   (
     'SOC-IDS-001',
-    '5-Phase Cyber Kill Chain: IDS Compromise & Lateral Pivot',
-    'Investigate a strict sequential kill chain that begins with PowerShell scripting automation, compromises an Intrusion Detection System, pivots into internal and application/database tiers, and ends in a data exfiltration attempt.',
+    'Hybrid Attack Chains (v2.0): Phishing-to-Disruption',
+    '5-phase hybrid SOC challenge storyline aligned with SOC_Arena_Hackathon_Attack_Chains___Developer_Guide.pdf: (1) Phishing-to-Session Hijack, (2) Exposed Service-to-Lateral Pivot, (3) Secret Staging-to-Encoded Payload with /evidence/backup_helper.conf, (4) Command Tunnel-to-Encrypted Artifact with /evidence/sync_decoder.py keyed from Attack 3, and (5) Data Exfiltration-to-Service Disruption with service-stop triage and host isolation.',
     'Medium',
     'published',
     'IDS & Network Intrusion',
@@ -95,227 +95,227 @@ insert into public.questions (
   ),
   (
     'SOC-IDS-001', 'P01-Q001', 'PHASE-01',
-    'Which workstation established the initial foothold during the first stage of the intrusion?',
+    'Which corporate user account is tied to the compromised session (sess_98f2a) on WS-014?',
     'string', 2, '[]'::jsonb, 'published',
     '[]'::jsonb,
     1,
-    'Identify the starting endpoint host from process creation telemetry.',
+    'Inspect IdP SignInLogs in Phase 1 to identify the compromised user account.',
     '{"difficulty": "Easy"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P01-Q002', 'PHASE-01',
-    'Which scripting interpreter was executed on WS-014 during the initial activity?',
+    'Which phishing domain was resolved by chrome.exe on WS-014 before the credential callback?',
     'string', 3, '[]'::jsonb, 'published',
     '[]'::jsonb,
     2,
-    'Identify the script host process launched on the workstation.',
+    'Check DNS query telemetry on WS-014 resolving to external IP 185.220.101.8.',
     '{"difficulty": "Easy"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P01-Q003', 'PHASE-01',
-    'Which user account context executed the initial script on WS-014?',
+    'Which external IP address appeared in the impossible-travel sign-in from Frankfurt, DE 163 seconds later?',
     'string', 4, '[]'::jsonb, 'published',
     '[]'::jsonb,
     3,
-    'Review process ownership and session user fields.',
+    'Correlate IdP SignInLogs for SessionID sess_98f2a using bearer-token authentication.',
     '{"difficulty": "Medium"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P01-Q004', 'PHASE-01',
-    'Which parent process spawned the scripting interpreter on WS-014?',
+    'Which OAuth AuditLog action confirms the stolen session token (sess_98f2a) was replayed from AS205100?',
     'string', 5, '[]'::jsonb, 'published',
     '[]'::jsonb,
     4,
-    'Trace parent-child process lineage in endpoint logs.',
+    'Inspect OAuth AuditLogs for user a.sharma originating from Frankfurt, DE.',
     '{"difficulty": "Medium"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P01-Q005', 'PHASE-01',
-    'What local credential access or outbound network activity followed the initial script execution?',
+    'What external email address was set as the forwarding target in the MailboxRuleCreated (ForwardAll) rule?',
     'string', 10, '[]'::jsonb, 'published',
     '[]'::jsonb,
     5,
-    'Correlate initial script launch with subsequent file and network telemetry.',
+    'Analyze MailboxRuleCreated events in OAuth AuditLogs to identify the external forwarding target.',
     '{"difficulty": "Hard"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P02-Q001', 'PHASE-02',
-    'What is the destination IP address of the IDS sensor accessed via SSH from WS-014?',
+    'Which exposed DMZ host received the edge HTTP POST /api/upload request from 185.220.101.8?',
     'string', 2, '[]'::jsonb, 'published',
     '[]'::jsonb,
     6,
-    'Inspect outbound port 22 network connection logs from the initial workstation.',
+    'Inspect edge HTTP access logs in Phase 2 originating from external IP 185.220.101.8.',
     '{"difficulty": "Easy"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P02-Q002', 'PHASE-02',
-    'What username was used to authenticate to IDS-SENSOR-01 via SSH?',
+    'What filename was uploaded via HTTP POST /api/upload (status 200) to WEB-DMZ-01?',
     'string', 3, '[]'::jsonb, 'published',
     '[]'::jsonb,
     7,
-    'Analyze SSH authentication telemetry on the IDS sensor.',
+    'Examine edge_http POST /api/upload telemetry on WEB-DMZ-01.',
     '{"difficulty": "Easy"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P02-Q003', 'PHASE-02',
-    'What command line was executed on IDS-SENSOR-01 to locate the alert rule before modifying it?',
+    'What command line was executed when nginx spawned /bin/sh on WEB-DMZ-01?',
     'string', 4, '[]'::jsonb, 'published',
     '[]'::jsonb,
     8,
-    'Review process creation logs on IDS-SENSOR-01 for rule inspection commands.',
+    'Review Sysmon process creation telemetry on WEB-DMZ-01 where parent_process_name is nginx.',
     '{"difficulty": "Medium"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P02-Q004', 'PHASE-02',
-    'Which threshold configuration file on IDS-SENSOR-01 was modified to suppress detection alerts?',
+    'Which internal subnet was scanned from 10.20.0.15 in Zeek/NetFlow telemetry?',
     'string', 5, '[]'::jsonb, 'published',
     '[]'::jsonb,
     9,
-    'Examine file modification events on the sensor for alert suppression changes.',
+    'Correlate outbound Zeek NetFlow scan probes originating from WEB-DMZ-01 (10.20.0.15).',
     '{"difficulty": "Medium"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P02-Q005', 'PHASE-02',
-    'What command was executed to reload the IDS ruleset without restarting the entire daemon?',
+    'Which internal host IP accepted the SSH publickey lateral pivot as svc_web from 10.20.0.15?',
     'string', 10, '[]'::jsonb, 'published',
     '[]'::jsonb,
     10,
-    'Trace service and rule reload commands executed on IDS-SENSOR-01.',
+    'Review auth_log ssh-publickey authentication telemetry on SRV-APP-04.',
     '{"difficulty": "Hard"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P03-Q001', 'PHASE-03',
-    'Which internal server received the SSH connection originating from IDS-SENSOR-01?',
+    'On which internal server did PowerShell Event Code 4104 execute the ScriptBlock containing $blob?',
     'string', 2, '[]'::jsonb, 'published',
     '[]'::jsonb,
     11,
-    'Identify the target hostname and IP address in the internal server segment.',
+    'Inspect PowerShell 4104 process creation telemetry in Phase 3.',
     '{"difficulty": "Easy"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P03-Q002', 'PHASE-03',
-    'What username authenticated to SRV-INT-01 from 10.20.1.50?',
+    'Which read-only configuration file was referenced in the PowerShell 4104 ScriptBlock ($cfg)?',
     'string', 3, '[]'::jsonb, 'published',
     '[]'::jsonb,
     12,
-    'Review remote authentication records on SRV-INT-01.',
-    '{"difficulty": "Medium"}'::jsonb
+    'Check the $cfg path and artifact_file field in the Phase 3 PowerShell 4104 event.',
+    '{"difficulty": "Easy"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P03-Q003', 'PHASE-03',
-    'What network service and destination port were targeted during the lateral pivot into SRV-INT-01?',
+    'Which hidden directory on SRV-APP-04 was used to stage stage_env.tmp and the backup archive?',
     'string', 4, '[]'::jsonb, 'published',
     '[]'::jsonb,
     13,
-    'Inspect outbound and inbound network connection metadata.',
+    'Inspect auditd ls and file creation telemetry on SRV-APP-04.',
     '{"difficulty": "Medium"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P03-Q004', 'PHASE-03',
-    'What shell process was spawned on SRV-INT-01 immediately following successful authentication?',
+    'Which database account authenticated to finance_db on DB-SRV-01 (10.20.4.20) and ran the bulk COPY export?',
     'string', 5, '[]'::jsonb, 'published',
     '[]'::jsonb,
     14,
-    'Trace post-authentication process lineage on SRV-INT-01.',
+    'Inspect PostgreSQL authentication and database_query telemetry on DB-SRV-01.',
     '{"difficulty": "Medium"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P03-Q005', 'PHASE-03',
-    'What privileged command was executed via sudo on SRV-INT-01 to modify administrative group membership?',
+    'What is the full file path of the staged 524288000-byte archive created by tar on SRV-APP-04?',
     'string', 10, '[]'::jsonb, 'published',
     '[]'::jsonb,
     15,
-    'Correlate sudo process creation and group modification telemetry on SRV-INT-01.',
+    'Inspect tar file creation telemetry on SRV-APP-04 under /var/lib/.bk_cache/.',
     '{"difficulty": "Hard"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P04-Q001', 'PHASE-04',
-    'What database server IP address was accessed from SRV-INT-01?',
+    'Which Python decoder script was created and marked executable (chmod +x) on SRV-APP-04?',
     'string', 2, '[]'::jsonb, 'published',
     '[]'::jsonb,
     16,
-    'Identify the target database host connected to from 10.20.2.10.',
+    'Inspect auditd file creation and chmod process creation telemetry on SRV-APP-04.',
     '{"difficulty": "Easy"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P04-Q002', 'PHASE-04',
-    'Which database account authenticated to DB-SRV-01 from SRV-INT-01?',
+    'Which external IP address did s3-cdn-sync.example.net resolve to in the Phase 4 DNS A query?',
     'string', 3, '[]'::jsonb, 'published',
     '[]'::jsonb,
     17,
-    'Review database authentication telemetry on DB-SRV-01.',
-    '{"difficulty": "Medium"}'::jsonb
+    'Examine DNS A query logs on SRV-APP-04 linked to SessionID sess_98f2a.',
+    '{"difficulty": "Easy"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P04-Q003', 'PHASE-04',
-    'What protocol and destination port carried the database connection between SRV-INT-01 and DB-SRV-01?',
+    'Which DNS TXT query domain carried the encoded RC4 blob referencing evidence/sync_decoder.py?',
     'string', 4, '[]'::jsonb, 'published',
     '[]'::jsonb,
     18,
-    'Check internal network telemetry between the two hosts.',
+    'Search Phase 4 dns_query telemetry on SRV-APP-04 where query_type is TXT.',
     '{"difficulty": "Medium"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P04-Q004', 'PHASE-04',
-    'What SQL statement was executed by the database account to export records on DB-SRV-01?',
+    'Which proxy URI path carried the custom SyncClient/2.1 User-Agent header with the RC4 blob?',
     'string', 5, '[]'::jsonb, 'published',
     '[]'::jsonb,
     19,
-    'Inspect database query logs for bulk export statements.',
-    '{"difficulty": "Hard"}'::jsonb
-  ),
-  (
-    'SOC-IDS-001', 'P04-Q005', 'PHASE-04',
-    'Where was the exported file written on DB-SRV-01, and what utility transferred it to SRV-INT-01?',
-    'string', 10, '[]'::jsonb, 'published',
-    '[]'::jsonb,
-    20,
-    'Correlate database file creation logs with remote file transfer events.',
+    'Inspect Proxy GET web_access logs on SRV-APP-04 targeting 203.0.113.80.',
     '{"difficulty": "Medium"}'::jsonb
   ),
   (
+    'SOC-IDS-001', 'P04-Q005', 'PHASE-04',
+    'What external destination URI is revealed after decoding the RC4 blob with /evidence/sync_decoder.py and the Phase 3 password?',
+    'string', 10, '[]'::jsonb, 'published',
+    '[]'::jsonb,
+    20,
+    'Run sync_decoder.py using the Proxy/DNS Base64 blob and recovered db_admin password P@ssw0rd_Stag3!.',
+    '{"difficulty": "Hard"}'::jsonb
+  ),
+  (
     'SOC-IDS-001', 'P05-Q001', 'PHASE-05',
-    'On which host was the exported customer data archived and staged prior to exfiltration?',
+    'Which external destination IP received the 524288000-byte bulk outbound TCP transfer from SRV-APP-04?',
     'string', 2, '[]'::jsonb, 'published',
     '[]'::jsonb,
     21,
-    'Identify the host where collected data was staged prior to egress.',
+    'Inspect Zeek/NetFlow outbound network_connection telemetry in Phase 5.',
     '{"difficulty": "Easy"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P05-Q002', 'PHASE-05',
-    'What full tar command and archive file path were used to compress the exported customer data on SRV-INT-01?',
+    'What URI path on s3-cdn-sync.example.net accepted the HTTP 200 POST upload of finance_backup_q4.tar.gz?',
     'string', 3, '[]'::jsonb, 'published',
     '[]'::jsonb,
     22,
-    'Identify local archive or staging activity preceding transfer.',
-    '{"difficulty": "Medium"}'::jsonb
+    'Inspect Proxy POST web_access telemetry on SRV-APP-04 executed by curl.',
+    '{"difficulty": "Easy"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P05-Q003', 'PHASE-05',
-    'Which process or utility was executed on SRV-INT-01 to upload the staged archive externally?',
+    'Which backup service on DB-SRV-01 was stopped and disabled by db_admin?',
     'string', 4, '[]'::jsonb, 'published',
     '[]'::jsonb,
     23,
-    'Identify the process or utility involved in staging or sending data.',
+    'Review auditd systemctl process creation events on DB-SRV-01.',
     '{"difficulty": "Medium"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P05-Q004', 'PHASE-05',
-    'What external destination IP address, port, and upload URL were targeted during the outbound transfer?',
+    'What crontab command cleared scheduled backup jobs on DB-SRV-01?',
     'string', 5, '[]'::jsonb, 'published',
     '[]'::jsonb,
     24,
-    'Identify the outbound connection tied to the exfiltration attempt.',
+    'Inspect crontab process creation telemetry executed by db_admin on DB-SRV-01.',
     '{"difficulty": "Medium"}'::jsonb
   ),
   (
     'SOC-IDS-001', 'P05-Q005', 'PHASE-05',
-    'How do the file creation and process termination logs confirm the full archive was exfiltrated, including the exact byte count sent?',
+    'Which IdP containment action revoked a.sharma''s hijacked session (sess_98f2a)?',
     'string', 10, '[]'::jsonb, 'published',
     '[]'::jsonb,
     25,
-    'Correlate local staging artifacts with outbound network transfers to confirm exfiltration.',
+    'Inspect soc_responder containment api_access telemetry on WS-014.',
     '{"difficulty": "Hard"}'::jsonb
   ),
   (

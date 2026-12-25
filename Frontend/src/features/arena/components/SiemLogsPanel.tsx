@@ -3,8 +3,6 @@ import {
   Crosshair,
   Maximize2,
   Minimize2,
-  Pause,
-  Play,
   Radio,
   Search,
   TerminalSquare,
@@ -110,10 +108,6 @@ export function SiemLogsPanel() {
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState<SeverityBucket | "ALL">("ALL");
   const [hostPivot, setHostPivot] = useState<string | null>(null);
-  const [paused, setPaused] = useState(false);
-  const [pausedSnapshot, setPausedSnapshot] = useState<EventRecord[] | null>(
-    null,
-  );
   const [expanded, setExpanded] = useState(false);
   const deferredQuery = useDeferredValue(query);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -127,13 +121,11 @@ export function SiemLogsPanel() {
     void ensureEvents(true);
   }, [ensureEvents, phase.number, phase.status]);
 
-  // Reset flash tracking, pause state, and host pivot when switching phases.
+  // Reset flash tracking and host pivot when switching phases.
   useEffect(() => {
     seenIdsRef.current.clear();
     initializedRef.current = false;
     setFreshIds(new Set());
-    setPaused(false);
-    setPausedSnapshot(null);
     setHostPivot(null);
   }, [phase.number]);
 
@@ -152,30 +144,13 @@ export function SiemLogsPanel() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [expanded]);
 
-  const livePhaseScoped = useMemo(
+  const phaseScoped = useMemo(
     () =>
       events.filter(
         (event) => phaseNumberFromId(event.phaseId) === phase.number,
       ),
     [events, phase.number],
   );
-
-  // Use frozen snapshot while paused so incoming logs don't jump the table.
-  const phaseScoped = paused && pausedSnapshot ? pausedSnapshot : livePhaseScoped;
-  const bufferedCount =
-    paused && pausedSnapshot
-      ? Math.max(0, livePhaseScoped.length - pausedSnapshot.length)
-      : 0;
-
-  function togglePause() {
-    if (paused) {
-      setPaused(false);
-      setPausedSnapshot(null);
-    } else {
-      setPausedSnapshot(livePhaseScoped);
-      setPaused(true);
-    }
-  }
 
   function handleRowPivot(hostname?: string) {
     if (!hostname) return;
@@ -293,16 +268,12 @@ export function SiemLogsPanel() {
             <span
               className={cn(
                 "ml-0.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.12em]",
-                paused
-                  ? "border-soc-amber/45 bg-soc-amber/15 text-soc-amber"
-                  : live
-                    ? "border-soc-emerald/40 bg-soc-emerald/10 text-soc-emerald shadow-[0_0_12px_-4px_rgba(16,185,129,0.6)]"
-                    : "border-soc-amber/35 bg-soc-amber/10 text-soc-amber",
+                live
+                  ? "border-soc-emerald/40 bg-soc-emerald/10 text-soc-emerald shadow-[0_0_12px_-4px_rgba(16,185,129,0.6)]"
+                  : "border-soc-amber/35 bg-soc-amber/10 text-soc-amber",
               )}
             >
-              {paused ? (
-                <Pause className="h-2.5 w-2.5" />
-              ) : live ? (
+              {live ? (
                 <span
                   className="flex h-2.5 items-end gap-[2px]"
                   aria-hidden="true"
@@ -323,13 +294,7 @@ export function SiemLogsPanel() {
               ) : (
                 <Radio className="h-3 w-3" />
               )}
-              {paused
-                ? bufferedCount > 0
-                  ? `PAUSED (+${bufferedCount})`
-                  : "PAUSED"
-                : live
-                  ? "STREAMING"
-                  : "POLLING"}
+              {live ? "STREAMING" : "POLLING"}
             </span>
           </div>
 
@@ -386,31 +351,6 @@ export function SiemLogsPanel() {
             </div>
 
             <span className="mx-0.5 hidden h-4 w-px bg-white/10 sm:block" />
-
-            {/* Pause / Resume Stream */}
-            <button
-              type="button"
-              onClick={togglePause}
-              className={cn(
-                "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 font-mono text-[9px] font-bold uppercase tracking-[0.1em] transition-all",
-                paused
-                  ? "border-soc-emerald/50 bg-soc-emerald/15 text-soc-emerald hover:bg-soc-emerald/25"
-                  : "border-soc-border bg-soc-bg/70 text-soc-muted hover:border-soc-amber/50 hover:text-soc-amber",
-              )}
-              title={paused ? "Resume live stream" : "Pause live stream"}
-            >
-              {paused ? (
-                <>
-                  <Play className="h-3 w-3" />
-                  Resume
-                </>
-              ) : (
-                <>
-                  <Pause className="h-3 w-3" />
-                  Pause
-                </>
-              )}
-            </button>
 
             {/* Expand / Collapse Fullscreen */}
             <button

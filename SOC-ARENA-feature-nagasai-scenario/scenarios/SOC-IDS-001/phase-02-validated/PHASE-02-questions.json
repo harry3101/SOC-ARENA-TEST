@@ -1,37 +1,42 @@
-﻿[
+[
   {
     "question_id": "Q001",
-    "prompt": "What is the destination IP address of the IDS sensor accessed via SSH from WS-014?",
-    "description": "Inspect outbound port 22 network connection logs from the initial workstation.",
+    "prompt": "Which exposed DMZ host received the edge HTTP POST /api/upload request from 185.220.101.8?",
+    "description": "Inspect edge HTTP access logs in Phase 2 originating from external IP 185.220.101.8.",
     "answer_type": "string",
-    "difficulty": "Easy"
+    "difficulty": "Easy",
+    "points": 2
   },
   {
     "question_id": "Q002",
-    "prompt": "What username was used to authenticate to IDS-SENSOR-01 via SSH?",
-    "description": "Analyze SSH authentication telemetry on the IDS sensor.",
+    "prompt": "What filename was uploaded via HTTP POST /api/upload (status 200) to WEB-DMZ-01?",
+    "description": "Examine edge_http POST /api/upload telemetry on WEB-DMZ-01.",
     "answer_type": "string",
-    "difficulty": "Easy"
+    "difficulty": "Easy",
+    "points": 3
   },
   {
     "question_id": "Q003",
-    "prompt": "What command line was executed on IDS-SENSOR-01 to locate the alert rule before modifying it?",
-    "description": "Review process creation logs on IDS-SENSOR-01 for rule inspection commands.",
+    "prompt": "What command line was executed when nginx spawned /bin/sh on WEB-DMZ-01?",
+    "description": "Review Sysmon process creation telemetry on WEB-DMZ-01 where parent_process_name is nginx.",
     "answer_type": "string",
-    "difficulty": "Medium"
+    "difficulty": "Medium",
+    "points": 4
   },
   {
     "question_id": "Q004",
-    "prompt": "Which threshold configuration file on IDS-SENSOR-01 was modified to suppress detection alerts?",
-    "description": "Examine file modification events on the sensor for alert suppression changes.",
+    "prompt": "Which internal subnet was scanned from 10.20.0.15 in Zeek/NetFlow telemetry?",
+    "description": "Correlate outbound Zeek NetFlow scan probes originating from WEB-DMZ-01 (10.20.0.15).",
     "answer_type": "string",
-    "difficulty": "Medium"
+    "difficulty": "Medium",
+    "points": 5
   },
   {
     "question_id": "Q005",
-    "prompt": "What command was executed to reload the IDS ruleset without restarting the entire daemon?",
-    "description": "Trace service and rule reload commands executed on IDS-SENSOR-01.",
+    "prompt": "Which internal host IP accepted the SSH publickey lateral pivot as svc_web from 10.20.0.15?",
+    "description": "Review auth_log ssh-publickey authentication telemetry on SRV-APP-04.",
     "answer_type": "string",
-    "difficulty": "Hard"
+    "difficulty": "Hard",
+    "points": 10
   }
 ]

@@ -1,0 +1,221 @@
+{
+  "title": "Hybrid Attack Chains (v2.0) \u2014 Exact Single-String Answer Key",
+  "scoring": {
+    "points_per_phase": 24,
+    "distribution": [
+      2,
+      3,
+      4,
+      5,
+      10
+    ],
+    "total_points": 120
+  },
+  "phases": {
+    "PHASE-01": {
+      "phase_name": "Phishing-to-Session Hijack",
+      "flag": "FLAG{sess_98f2a_AS205100}",
+      "answers": [
+        {
+          "question_id": "Q001",
+          "ui_id": "P01-Q001",
+          "points": 2,
+          "answer": "a.sharma",
+          "event_id": "EVT-1175"
+        },
+        {
+          "question_id": "Q002",
+          "ui_id": "P01-Q002",
+          "points": 3,
+          "answer": "login-verify-portal.example.org",
+          "event_id": "EVT-1157"
+        },
+        {
+          "question_id": "Q003",
+          "ui_id": "P01-Q003",
+          "points": 4,
+          "answer": "185.220.101.8",
+          "event_id": "EVT-1192"
+        },
+        {
+          "question_id": "Q004",
+          "ui_id": "P01-Q004",
+          "points": 5,
+          "answer": "TokenReplay",
+          "event_id": "EVT-1193"
+        },
+        {
+          "question_id": "Q005",
+          "ui_id": "P01-Q005",
+          "points": 10,
+          "answer": "external-archive@maildrop.example.org",
+          "event_id": "EVT-1197"
+        }
+      ]
+    },
+    "PHASE-02": {
+      "phase_name": "Exposed Service-to-Lateral Pivot",
+      "flag": "FLAG{185.220.101.8_svc_web_10.20.4.10}",
+      "answers": [
+        {
+          "question_id": "Q001",
+          "ui_id": "P02-Q001",
+          "points": 2,
+          "answer": "WEB-DMZ-01",
+          "event_id": "EVT-2118"
+        },
+        {
+          "question_id": "Q002",
+          "ui_id": "P02-Q002",
+          "points": 3,
+          "answer": "sync_check.sh",
+          "event_id": "EVT-2118"
+        },
+        {
+          "question_id": "Q003",
+          "ui_id": "P02-Q003",
+          "points": 4,
+          "answer": "/bin/sh -c /var/www/uploads/sync_check.sh",
+          "event_id": "EVT-2120"
+        },
+        {
+          "question_id": "Q004",
+          "ui_id": "P02-Q004",
+          "points": 5,
+          "answer": "10.20.4.0/24",
+          "event_id": "EVT-2131"
+        },
+        {
+          "question_id": "Q005",
+          "ui_id": "P02-Q005",
+          "points": 10,
+          "answer": "10.20.4.10",
+          "event_id": "EVT-2144"
+        }
+      ]
+    },
+    "PHASE-03": {
+      "phase_name": "Secret Staging-to-Encoded Payload",
+      "flag": "FLAG{db_admin_P@ssw0rd_Stag3!}",
+      "answers": [
+        {
+          "question_id": "Q001",
+          "ui_id": "P03-Q001",
+          "points": 2,
+          "answer": "SRV-APP-04",
+          "event_id": "EVT-3130"
+        },
+        {
+          "question_id": "Q002",
+          "ui_id": "P03-Q002",
+          "points": 3,
+          "answer": "/evidence/backup_helper.conf",
+          "event_id": "EVT-3130"
+        },
+        {
+          "question_id": "Q003",
+          "ui_id": "P03-Q003",
+          "points": 4,
+          "answer": "/var/lib/.bk_cache",
+          "event_id": "EVT-3127"
+        },
+        {
+          "question_id": "Q004",
+          "ui_id": "P03-Q004",
+          "points": 5,
+          "answer": "db_admin",
+          "event_id": "EVT-3147"
+        },
+        {
+          "question_id": "Q005",
+          "ui_id": "P03-Q005",
+          "points": 10,
+          "answer": "/var/lib/.bk_cache/finance_backup_q4.tar.gz",
+          "event_id": "EVT-3159"
+        }
+      ]
+    },
+    "PHASE-04": {
+      "phase_name": "Command Tunnel-to-Encrypted Artifact",
+      "flag": "FLAG{s3-cdn-sync.example.net/v2/archive/ingest}",
+      "answers": [
+        {
+          "question_id": "Q001",
+          "ui_id": "P04-Q001",
+          "points": 2,
+          "answer": "/evidence/sync_decoder.py",
+          "event_id": "EVT-4112"
+        },
+        {
+          "question_id": "Q002",
+          "ui_id": "P04-Q002",
+          "points": 3,
+          "answer": "203.0.113.80",
+          "event_id": "EVT-4119"
+        },
+        {
+          "question_id": "Q003",
+          "ui_id": "P04-Q003",
+          "points": 4,
+          "answer": "305e32f2f8f6bd9aefdb68128c80b035.sync-meta.example.net",
+          "event_id": "EVT-4117"
+        },
+        {
+          "question_id": "Q004",
+          "ui_id": "P04-Q004",
+          "points": 5,
+          "answer": "/v1/heartbeat",
+          "event_id": "EVT-4121"
+        },
+        {
+          "question_id": "Q005",
+          "ui_id": "P04-Q005",
+          "points": 10,
+          "answer": "s3-cdn-sync.example.net/v2/archive/ingest",
+          "event_id": "EVT-4124"
+        }
+      ]
+    },
+    "PHASE-05": {
+      "phase_name": "Data Exfiltration-to-Service Disruption",
+      "flag": "FLAG{SRV-APP-04_backup-agent_203.0.113.80}",
+      "answers": [
+        {
+          "question_id": "Q001",
+          "ui_id": "P05-Q001",
+          "points": 2,
+          "answer": "203.0.113.80",
+          "event_id": "EVT-5121"
+        },
+        {
+          "question_id": "Q002",
+          "ui_id": "P05-Q002",
+          "points": 3,
+          "answer": "/v2/archive/ingest",
+          "event_id": "EVT-5122"
+        },
+        {
+          "question_id": "Q003",
+          "ui_id": "P05-Q003",
+          "points": 4,
+          "answer": "backup-agent.service",
+          "event_id": "EVT-5131"
+        },
+        {
+          "question_id": "Q004",
+          "ui_id": "P05-Q004",
+          "points": 5,
+          "answer": "crontab -r -u db_backup_svc",
+          "event_id": "EVT-5135"
+        },
+        {
+          "question_id": "Q005",
+          "ui_id": "P05-Q005",
+          "points": 10,
+          "answer": "RevokeSession",
+          "event_id": "EVT-5162"
+        }
+      ]
+    }
+  }
+}

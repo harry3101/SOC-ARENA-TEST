@@ -1,37 +1,42 @@
-﻿[
+[
   {
     "question_id": "Q001",
-    "prompt": "Which workstation established the initial foothold during the first stage of the intrusion?",
-    "description": "Identify the starting endpoint host from process creation telemetry.",
+    "prompt": "Which corporate user account is tied to the compromised session (sess_98f2a) on WS-014?",
+    "description": "Inspect IdP SignInLogs in Phase 1 to identify the compromised user account.",
     "answer_type": "string",
-    "difficulty": "Easy"
+    "difficulty": "Easy",
+    "points": 2
   },
   {
     "question_id": "Q002",
-    "prompt": "Which scripting interpreter was executed on WS-014 during the initial activity?",
-    "description": "Identify the script host process launched on the workstation.",
+    "prompt": "Which phishing domain was resolved by chrome.exe on WS-014 before the credential callback?",
+    "description": "Check DNS query telemetry on WS-014 resolving to external IP 185.220.101.8.",
     "answer_type": "string",
-    "difficulty": "Easy"
+    "difficulty": "Easy",
+    "points": 3
   },
   {
     "question_id": "Q003",
-    "prompt": "Which user account context executed the initial script on WS-014?",
-    "description": "Review process ownership and session user fields.",
+    "prompt": "Which external IP address appeared in the impossible-travel sign-in from Frankfurt, DE 163 seconds later?",
+    "description": "Correlate IdP SignInLogs for SessionID sess_98f2a using bearer-token authentication.",
     "answer_type": "string",
-    "difficulty": "Medium"
+    "difficulty": "Medium",
+    "points": 4
   },
   {
     "question_id": "Q004",
-    "prompt": "Which parent process spawned the scripting interpreter on WS-014?",
-    "description": "Trace parent-child process lineage in endpoint logs.",
+    "prompt": "Which OAuth AuditLog action confirms the stolen session token (sess_98f2a) was replayed from AS205100?",
+    "description": "Inspect OAuth AuditLogs for user a.sharma originating from Frankfurt, DE.",
     "answer_type": "string",
-    "difficulty": "Medium"
+    "difficulty": "Medium",
+    "points": 5
   },
   {
     "question_id": "Q005",
-    "prompt": "What local credential access or outbound network activity followed the initial script execution?",
-    "description": "Correlate initial script launch with subsequent file and network telemetry.",
+    "prompt": "What external email address was set as the forwarding target in the MailboxRuleCreated (ForwardAll) rule?",
+    "description": "Analyze MailboxRuleCreated events in OAuth AuditLogs to identify the external forwarding target.",
     "answer_type": "string",
-    "difficulty": "Hard"
+    "difficulty": "Hard",
+    "points": 10
   }
 ]

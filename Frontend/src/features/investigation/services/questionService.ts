@@ -13,10 +13,11 @@ import type {
 
 export async function getQuestions(
   scenarioId: string,
-  _participantId?: string,
+  participantId?: string,
   force = false,
 ): Promise<Question[]> {
   const query = new URLSearchParams({ scenario_id: scenarioId });
+  if (participantId) query.set("participant_id", participantId);
   const payload = await apiGet<unknown>(`/api/questions?${query.toString()}`, {
     force,
   });
@@ -37,11 +38,13 @@ export async function getHints(
 export async function submitAnswer(
   questionId: string,
   answer: AnswerValue,
-  _participantId?: string,
+  participantId?: string,
 ): Promise<SubmissionResult> {
+  const body: { answer: AnswerValue; participant_id?: string } = { answer };
+  if (participantId) body.participant_id = participantId;
   const payload = await apiPost<unknown>(
     `/api/questions/${encodeURIComponent(questionId)}/submit`,
-    { answer },
+    body,
   );
   return normalizeSubmission(payload);
 }

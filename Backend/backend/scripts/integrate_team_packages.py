@@ -603,12 +603,14 @@ def integrate_soc_ids() -> None:
     # Scenario metadata: Nagasai master is the storyline source of truth.
     scenario = {
         "scenario_id": "SOC-IDS-001",
-        "title": "5-Phase Cyber Kill Chain: IDS Compromise & Lateral Pivot",
+        "title": "Hybrid Attack Chains (v2.0): Phishing-to-Disruption",
         "description": (
-            "Investigate a strict sequential kill chain that begins with PowerShell "
-            "scripting automation, compromises an Intrusion Detection System, pivots "
-            "into internal and application/database tiers, and ends in a data "
-            "exfiltration attempt. Questions authored by Nagasai; SIEM logs by Pratiksha."
+            "5-phase hybrid SOC challenge storyline: (1) Phishing-to-Session Hijack, "
+            "(2) Exposed Service-to-Lateral Pivot, (3) Secret Staging-to-Encoded Payload "
+            "with /evidence/backup_helper.conf, (4) Command Tunnel-to-Encrypted Artifact "
+            "with /evidence/sync_decoder.py keyed from Attack 3, and (5) Data Exfiltration-"
+            "to-Service Disruption with backup-agent disruption and RevokeSession containment. "
+            "Questions authored by Nagasai; SIEM logs by Pratiksha."
         ),
         "difficulty": "Medium",
         "category": "IDS & Network Intrusion",
@@ -646,84 +648,92 @@ def integrate_soc_ids() -> None:
         ):
             scenario["description"] = prat_scenario["description"]
 
-    # Evidence selectors for all five IDS phases (deduped by question_id).
+    # Evidence selectors for all five v2.0 Hybrid Attack Chain phases.
     selectors: list[dict] = [
         {
             "question_id": "P01-Q001",
             "evidence_selector": {
-                "event_type": "process_creation",
-                "process_name": "powershell.exe",
+                "event_id": "EVT-1175",
+                "event_type": "authentication",
                 "host": "WS-014",
+                "process_name": "idp-sso",
             },
-            "answer_fields": ["host"],
+            "answer_fields": ["username"],
             "answer_type": "string",
         },
         {
             "question_id": "P01-Q002",
             "evidence_selector": {
-                "event_type": "process_creation",
-                "process_name": "powershell.exe",
+                "event_id": "EVT-1157",
+                "event_type": "dns_query",
                 "host": "WS-014",
+                "process_name": "chrome.exe",
             },
-            "answer_fields": ["process_name"],
+            "answer_fields": ["query_name"],
             "answer_type": "string",
         },
         {
             "question_id": "P01-Q003",
             "evidence_selector": {
-                "event_type": "process_creation",
-                "process_name": "powershell.exe",
+                "event_id": "EVT-1192",
+                "event_type": "authentication",
                 "host": "WS-014",
+                "process_name": "idp-sso",
             },
-            "answer_fields": ["username"],
+            "answer_fields": ["source_ip"],
             "answer_type": "string",
         },
         {
             "question_id": "P01-Q004",
             "evidence_selector": {
-                "event_type": "process_creation",
-                "process_name": "powershell.exe",
+                "event_id": "EVT-1193",
+                "event_type": "api_access",
                 "host": "WS-014",
+                "process_name": "idp-oauth",
             },
-            "answer_fields": ["parent_process_name"],
+            "answer_fields": ["action_name"],
             "answer_type": "string",
         },
         {
             "question_id": "P01-Q005",
             "evidence_selector": {
-                "event_type": "file_event",
-                "process_name": "powershell.exe",
+                "event_id": "EVT-1197",
+                "event_type": "api_access",
                 "host": "WS-014",
+                "process_name": "idp-oauth",
             },
-            "answer_fields": ["file_path"],
+            "answer_fields": ["forward_target"],
             "answer_type": "string",
         },
         {
             "question_id": "P02-Q001",
             "evidence_selector": {
-                "event_type": "network_connection",
-                "process_name": "ssh.exe",
-                "destination_port": 22,
+                "event_id": "EVT-2118",
+                "event_type": "web_access",
+                "host": "WEB-DMZ-01",
+                "process_name": "nginx",
             },
-            "answer_fields": ["destination_ip"],
+            "answer_fields": ["host"],
             "answer_type": "string",
         },
         {
             "question_id": "P02-Q002",
             "evidence_selector": {
-                "event_type": "authentication",
-                "host": "IDS-SENSOR-01",
-                "auth_package": "ssh-publickey",
+                "event_id": "EVT-2118",
+                "event_type": "web_access",
+                "host": "WEB-DMZ-01",
+                "process_name": "nginx",
             },
-            "answer_fields": ["username"],
+            "answer_fields": ["uploaded_file"],
             "answer_type": "string",
         },
         {
             "question_id": "P02-Q003",
             "evidence_selector": {
+                "event_id": "EVT-2120",
                 "event_type": "process_creation",
-                "host": "IDS-SENSOR-01",
-                "process_name": "grep",
+                "host": "WEB-DMZ-01",
+                "process_name": "sh",
             },
             "answer_fields": ["command_line"],
             "answer_type": "string",
@@ -731,182 +741,188 @@ def integrate_soc_ids() -> None:
         {
             "question_id": "P02-Q004",
             "evidence_selector": {
-                "event_type": "file_event",
-                "host": "IDS-SENSOR-01",
-                "action": "modify",
-                "file_path": "/etc/suricata/threshold.config",
+                "event_id": "EVT-2131",
+                "event_type": "network_connection",
+                "host": "WEB-DMZ-01",
+                "process_name": "sh",
             },
-            "answer_fields": ["file_path"],
+            "answer_fields": ["target_subnet"],
             "answer_type": "string",
         },
         {
             "question_id": "P02-Q005",
             "evidence_selector": {
-                "event_type": "process_creation",
-                "host": "IDS-SENSOR-01",
-                "process_name": "suricatasc",
+                "event_id": "EVT-2144",
+                "event_type": "authentication",
+                "host": "SRV-APP-04",
+                "process_name": "sshd",
             },
-            "answer_fields": ["command_line"],
+            "answer_fields": ["destination_ip"],
             "answer_type": "string",
         },
         {
             "question_id": "P03-Q001",
             "evidence_selector": {
-                "event_type": "network_connection",
-                "process_name": "ssh",
-                "destination_ip": "10.20.2.10",
-                "destination_port": 22,
-            },
-            "answer_fields": ["destination_ip"],
-            "answer_type": "string",
-        },
-        {
-            "question_id": "P03-Q002",
-            "evidence_selector": {
-                "event_type": "authentication",
-                "host": "SRV-INT-01",
-                "username": "srv_admin",
-            },
-            "answer_fields": ["username"],
-            "answer_type": "string",
-        },
-        {
-            "question_id": "P03-Q003",
-            "evidence_selector": {
-                "event_type": "network_connection",
-                "process_name": "ssh",
-                "destination_ip": "10.20.2.10",
-                "destination_port": 22,
-            },
-            "answer_fields": ["destination_port"],
-            "answer_type": "string",
-        },
-        {
-            "question_id": "P03-Q004",
-            "evidence_selector": {
+                "event_id": "EVT-3130",
                 "event_type": "process_creation",
-                "host": "SRV-INT-01",
-                "process_name": "bash",
-            },
-            "answer_fields": ["process_name"],
-            "answer_type": "string",
-        },
-        {
-            "question_id": "P03-Q005",
-            "evidence_selector": {
-                "event_type": "process_creation",
-                "host": "SRV-INT-01",
-                "process_name": "sudo",
-                "command_line": "sudo usermod -aG sudo srv_admin",
-            },
-            "answer_fields": ["command_line"],
-            "answer_type": "string",
-        },
-        {
-            "question_id": "P04-Q001",
-            "evidence_selector": {
-                "event_type": "network_connection",
-                "process_name": "psql",
-                "destination_ip": "10.20.2.20",
-                "destination_port": 5432,
-            },
-            "answer_fields": ["destination_ip"],
-            "answer_type": "string",
-        },
-        {
-            "question_id": "P04-Q002",
-            "evidence_selector": {
-                "event_type": "authentication",
-                "host": "DB-SRV-01",
-                "username": "db_backup_svc",
-            },
-            "answer_fields": ["username"],
-            "answer_type": "string",
-        },
-        {
-            "question_id": "P04-Q003",
-            "evidence_selector": {
-                "event_type": "network_connection",
-                "process_name": "psql",
-                "destination_ip": "10.20.2.20",
-                "destination_port": 5432,
-            },
-            "answer_fields": ["destination_port"],
-            "answer_type": "string",
-        },
-        {
-            "question_id": "P04-Q004",
-            "evidence_selector": {
-                "event_type": "database_query",
-                "host": "DB-SRV-01",
-                "query_text": "COPY public.customer_records TO STDOUT WITH CSV HEADER",
-            },
-            "answer_fields": ["query_text"],
-            "answer_type": "string",
-        },
-        {
-            "question_id": "P04-Q005",
-            "evidence_selector": {
-                "event_type": "file_event",
-                "host": "SRV-INT-01",
-                "process_name": "psql",
-                "file_path": "/tmp/customer_export.csv",
-            },
-            "answer_fields": ["file_path"],
-            "answer_type": "string",
-        },
-        {
-            "question_id": "P05-Q001",
-            "evidence_selector": {
-                "event_type": "process_creation",
-                "host": "SRV-INT-01",
-                "process_name": "tar",
-                "command_line": "tar -czf /tmp/archive.tar.gz -C /tmp customer_export.csv",
+                "host": "SRV-APP-04",
+                "process_name": "pwsh",
             },
             "answer_fields": ["host"],
             "answer_type": "string",
         },
         {
-            "question_id": "P05-Q002",
+            "question_id": "P03-Q002",
             "evidence_selector": {
+                "event_id": "EVT-3130",
                 "event_type": "process_creation",
-                "host": "SRV-INT-01",
-                "process_name": "tar",
-                "command_line": "tar -czf /tmp/archive.tar.gz -C /tmp customer_export.csv",
+                "host": "SRV-APP-04",
+                "process_name": "pwsh",
+            },
+            "answer_fields": ["cipher_hint"],
+            "answer_type": "string",
+        },
+        {
+            "question_id": "P03-Q003",
+            "evidence_selector": {
+                "event_id": "EVT-3127",
+                "event_type": "process_creation",
+                "host": "SRV-APP-04",
+                "process_name": "ls",
             },
             "answer_fields": ["command_line"],
             "answer_type": "string",
         },
         {
-            "question_id": "P05-Q003",
+            "question_id": "P03-Q004",
             "evidence_selector": {
-                "event_type": "process_creation",
-                "host": "SRV-INT-01",
-                "process_name": "curl",
+                "event_id": "EVT-3147",
+                "event_type": "authentication",
+                "host": "DB-SRV-01",
+                "process_name": "postgres",
             },
-            "answer_fields": ["process_name"],
+            "answer_fields": ["username"],
             "answer_type": "string",
         },
         {
-            "question_id": "P05-Q004",
+            "question_id": "P03-Q005",
             "evidence_selector": {
+                "event_id": "EVT-3159",
+                "event_type": "file_event",
+                "host": "SRV-APP-04",
+                "process_name": "tar",
+            },
+            "answer_fields": ["file_path"],
+            "answer_type": "string",
+        },
+        {
+            "question_id": "P04-Q001",
+            "evidence_selector": {
+                "event_id": "EVT-4112",
+                "event_type": "process_creation",
+                "host": "SRV-APP-04",
+                "process_name": "chmod",
+            },
+            "answer_fields": ["command_line"],
+            "answer_type": "string",
+        },
+        {
+            "question_id": "P04-Q002",
+            "evidence_selector": {
+                "event_id": "EVT-4119",
+                "event_type": "dns_query",
+                "host": "SRV-APP-04",
+                "process_name": "python3",
+            },
+            "answer_fields": ["resolved_ip"],
+            "answer_type": "string",
+        },
+        {
+            "question_id": "P04-Q003",
+            "evidence_selector": {
+                "event_id": "EVT-4117",
+                "event_type": "dns_query",
+                "host": "SRV-APP-04",
+                "process_name": "python3",
+            },
+            "answer_fields": ["query_name"],
+            "answer_type": "string",
+        },
+        {
+            "question_id": "P04-Q004",
+            "evidence_selector": {
+                "event_id": "EVT-4121",
+                "event_type": "web_access",
+                "host": "SRV-APP-04",
+                "process_name": "python3",
+            },
+            "answer_fields": ["uri_path"],
+            "answer_type": "string",
+        },
+        {
+            "question_id": "P04-Q005",
+            "evidence_selector": {
+                "event_id": "EVT-4124",
+                "event_type": "process_creation",
+                "host": "SRV-APP-04",
+                "process_name": "python3",
+            },
+            "answer_fields": ["decoded_destination"],
+            "answer_type": "string",
+        },
+        {
+            "question_id": "P05-Q001",
+            "evidence_selector": {
+                "event_id": "EVT-5121",
                 "event_type": "network_connection",
+                "host": "SRV-APP-04",
                 "process_name": "curl",
-                "destination_ip": "203.0.113.80",
-                "destination_port": 8080,
             },
             "answer_fields": ["destination_ip"],
             "answer_type": "string",
         },
         {
+            "question_id": "P05-Q002",
+            "evidence_selector": {
+                "event_id": "EVT-5122",
+                "event_type": "web_access",
+                "host": "SRV-APP-04",
+                "process_name": "curl",
+            },
+            "answer_fields": ["uri_path"],
+            "answer_type": "string",
+        },
+        {
+            "question_id": "P05-Q003",
+            "evidence_selector": {
+                "event_id": "EVT-5131",
+                "event_type": "process_creation",
+                "host": "DB-SRV-01",
+                "process_name": "systemctl",
+            },
+            "answer_fields": ["service_name"],
+            "answer_type": "string",
+        },
+        {
+            "question_id": "P05-Q004",
+            "evidence_selector": {
+                "event_id": "EVT-5135",
+                "event_type": "process_creation",
+                "host": "DB-SRV-01",
+                "process_name": "crontab",
+            },
+            "answer_fields": ["command_line"],
+            "answer_type": "string",
+        },
+        {
             "question_id": "P05-Q005",
             "evidence_selector": {
-                "event_type": "file_event",
-                "host": "SRV-INT-01",
-                "process_name": "tar",
-                "file_path": "/tmp/archive.tar.gz",
+                "event_id": "EVT-5162",
+                "event_type": "api_access",
+                "host": "WS-014",
+                "process_name": "idp-sso",
             },
-            "answer_fields": ["file_path"],
+            "answer_fields": ["action_name"],
             "answer_type": "string",
         },
     ]

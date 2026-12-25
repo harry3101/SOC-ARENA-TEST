@@ -1,37 +1,42 @@
-﻿[
+[
   {
     "question_id": "Q001",
-    "prompt": "Which internal server received the SSH connection originating from IDS-SENSOR-01?",
-    "description": "Identify the target hostname and IP address in the internal server segment.",
+    "prompt": "On which internal server did PowerShell Event Code 4104 execute the ScriptBlock containing $blob?",
+    "description": "Inspect PowerShell 4104 process creation telemetry in Phase 3.",
     "answer_type": "string",
-    "difficulty": "Easy"
+    "difficulty": "Easy",
+    "points": 2
   },
   {
     "question_id": "Q002",
-    "prompt": "What username authenticated to SRV-INT-01 from 10.20.1.50?",
-    "description": "Review remote authentication records on SRV-INT-01.",
+    "prompt": "Which read-only configuration file was referenced in the PowerShell 4104 ScriptBlock ($cfg)?",
+    "description": "Check the $cfg path and artifact_file field in the Phase 3 PowerShell 4104 event.",
     "answer_type": "string",
-    "difficulty": "Medium"
+    "difficulty": "Easy",
+    "points": 3
   },
   {
     "question_id": "Q003",
-    "prompt": "What network service and destination port were targeted during the lateral pivot into SRV-INT-01?",
-    "description": "Inspect outbound and inbound network connection metadata.",
+    "prompt": "Which hidden directory on SRV-APP-04 was used to stage stage_env.tmp and the backup archive?",
+    "description": "Inspect auditd ls and file creation telemetry on SRV-APP-04.",
     "answer_type": "string",
-    "difficulty": "Medium"
+    "difficulty": "Medium",
+    "points": 4
   },
   {
     "question_id": "Q004",
-    "prompt": "What shell process was spawned on SRV-INT-01 immediately following successful authentication?",
-    "description": "Trace post-authentication process lineage on SRV-INT-01.",
+    "prompt": "Which database account authenticated to finance_db on DB-SRV-01 (10.20.4.20) and ran the bulk COPY export?",
+    "description": "Inspect PostgreSQL authentication and database_query telemetry on DB-SRV-01.",
     "answer_type": "string",
-    "difficulty": "Medium"
+    "difficulty": "Medium",
+    "points": 5
   },
   {
     "question_id": "Q005",
-    "prompt": "What privileged command was executed via sudo on SRV-INT-01 to modify administrative group membership?",
-    "description": "Correlate sudo process creation and group modification telemetry on SRV-INT-01.",
+    "prompt": "What is the full file path of the staged 524288000-byte archive created by tar on SRV-APP-04?",
+    "description": "Inspect tar file creation telemetry on SRV-APP-04 under /var/lib/.bk_cache/.",
     "answer_type": "string",
-    "difficulty": "Hard"
+    "difficulty": "Hard",
+    "points": 10
   }
 ]

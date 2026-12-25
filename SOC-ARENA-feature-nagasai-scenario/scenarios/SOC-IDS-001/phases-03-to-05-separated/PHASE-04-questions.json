@@ -1,37 +1,42 @@
-﻿[
+[
   {
     "question_id": "Q001",
-    "prompt": "What database server IP address was accessed from SRV-INT-01?",
-    "description": "Identify the target database host connected to from 10.20.2.10.",
+    "prompt": "Which Python decoder script was created and marked executable (chmod +x) on SRV-APP-04?",
+    "description": "Inspect auditd file creation and chmod process creation telemetry on SRV-APP-04.",
     "answer_type": "string",
-    "difficulty": "Easy"
+    "difficulty": "Easy",
+    "points": 2
   },
   {
     "question_id": "Q002",
-    "prompt": "Which database account authenticated to DB-SRV-01 from SRV-INT-01?",
-    "description": "Review database authentication telemetry on DB-SRV-01.",
+    "prompt": "Which external IP address did s3-cdn-sync.example.net resolve to in the Phase 4 DNS A query?",
+    "description": "Examine DNS A query logs on SRV-APP-04 linked to SessionID sess_98f2a.",
     "answer_type": "string",
-    "difficulty": "Medium"
+    "difficulty": "Easy",
+    "points": 3
   },
   {
     "question_id": "Q003",
-    "prompt": "What protocol and destination port carried the database connection between SRV-INT-01 and DB-SRV-01?",
-    "description": "Check internal network telemetry between the two hosts.",
+    "prompt": "Which DNS TXT query domain carried the encoded RC4 blob referencing evidence/sync_decoder.py?",
+    "description": "Search Phase 4 dns_query telemetry on SRV-APP-04 where query_type is TXT.",
     "answer_type": "string",
-    "difficulty": "Medium"
+    "difficulty": "Medium",
+    "points": 4
   },
   {
     "question_id": "Q004",
-    "prompt": "What SQL statement was executed by the database account to export records on DB-SRV-01?",
-    "description": "Inspect database query logs for bulk export statements.",
+    "prompt": "Which proxy URI path carried the custom SyncClient/2.1 User-Agent header with the RC4 blob?",
+    "description": "Inspect Proxy GET web_access logs on SRV-APP-04 targeting 203.0.113.80.",
     "answer_type": "string",
-    "difficulty": "Hard"
+    "difficulty": "Medium",
+    "points": 5
   },
   {
     "question_id": "Q005",
-    "prompt": "Where was the exported file written on DB-SRV-01, and what utility transferred it to SRV-INT-01?",
-    "description": "Correlate database file creation logs with remote file transfer events.",
+    "prompt": "What external destination URI is revealed after decoding the RC4 blob with /evidence/sync_decoder.py and the Phase 3 password?",
+    "description": "Run sync_decoder.py using the Proxy/DNS Base64 blob and recovered db_admin password P@ssw0rd_Stag3!.",
     "answer_type": "string",
-    "difficulty": "Medium"
+    "difficulty": "Hard",
+    "points": 10
   }
 ]
