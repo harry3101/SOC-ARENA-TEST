@@ -45,6 +45,9 @@ def assemble_soc_ids(*, force: bool = False) -> None:
     )
     packages_ok = nagasai.is_dir() and pratiksha.is_dir()
 
+    if not force and _artifacts_ready(backend):
+        return
+
     if not packages_ok:
         if not force and _artifacts_ready(backend):
             print(

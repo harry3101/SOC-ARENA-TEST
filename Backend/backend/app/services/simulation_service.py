@@ -432,8 +432,11 @@ def _event_id_phase_number(event_id: object) -> int | None:
 
 
 def _event_belongs_to_phase(event: dict[str, Any], phase_number: int) -> bool:
-    if _phase_token_match(event.get("phase_id"), phase_number):
-        return True
+    import re
+
+    phase_text = str(event.get("phase_id") or "").strip().upper()
+    if phase_text and re.search(r"PHASE[-_\s]?0*(\d+)", phase_text):
+        return _phase_token_match(phase_text, phase_number)
     eid_phase = _event_id_phase_number(
         event.get("event_id") or event.get("id")
     )
@@ -478,52 +481,19 @@ def _sort_kill_chain(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _assign_kill_chain_offsets(
     events: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Space logs into bar bands: IA 0-25%, Recon 25-50%, Exec 50-75%, Exfil 75-100%."""
-    ordered = _sort_kill_chain(events)
-    stage_count = len(ATTACKER_STAGES)
-    buckets: list[list[dict[str, Any]]] = [[] for _ in range(stage_count)]
-    leftovers: list[dict[str, Any]] = []
-    for event in ordered:
-        index = _subphase_index(_event_subphase_value(event))
-        if index is None:
-            leftovers.append(dict(event))
-        else:
-            buckets[index].append(dict(event))
-
-    # Keep fixed 4 bar landmarks even when a subphase has 0 events.
-    plan: list[dict[str, Any]] = []
-    for stage_index, bucket in enumerate(buckets):
-        if not bucket:
-            continue
-        start = stage_index / stage_count
-        end = (stage_index + 1) / stage_count
-        span = end - start
-        count = len(bucket)
-        for item_index, event in enumerate(bucket):
-            if count <= 1:
-                offset = start
-            else:
-                # Stay inside the band so the next stage does not start early.
-                offset = start + span * (item_index / count)
-            event["offset"] = round(min(end - 1e-6, max(start, offset)), 6)
-            plan.append(event)
-
-    if leftovers:
-        # Untagged rows trail the last emitted stage band.
-        base = plan[-1]["offset"] if plan else 0.0
-        remain = max(1e-6, 1.0 - base)
-        for item_index, event in enumerate(leftovers):
-            event["offset"] = round(
-                base + remain * ((item_index + 1) / (len(leftovers) + 1)),
-                6,
-            )
-            plan.append(event)
-
-    if not plan:
+    """Space logs evenly 0.0 -> 1.0 in kill-chain order (no mid-phase stalls)."""
+    ordered = [dict(event) for event in _sort_kill_chain(events)]
+    if not ordered:
         return []
-    # Ensure final event can reach the end of the replay window.
-    plan[-1]["offset"] = 1.0
-    return plan
+    count = len(ordered)
+    if count == 1:
+        ordered[0]["offset"] = 1.0
+        return ordered
+    denom = count - 1
+    for index, event in enumerate(ordered):
+        event["offset"] = round(index / denom, 6)
+    ordered[-1]["offset"] = 1.0
+    return ordered
 
 
 def attacker_progress(
@@ -595,68 +565,21 @@ def attacker_progress(
     total_tasks = len(planned_tasks)
     completed_tasks = sum(1 for task in planned_tasks if task["completed"])
 
-    # Idle / not started: pin to Initial Access at 0%.
-    phase_runtime = (ops.get("phases") or {}).get(str(active_phase)) or {}
-    phase_status = str(phase_runtime.get("status") or "IDLE")
-    sim_running = bool(runtime and runtime.status == "running")
-    if (
-        completed_tasks == 0
-        and not visible
-        and phase_status in ("IDLE", "PAUSED")
-        and not sim_running
-    ):
+    # Progress depends strictly on revealed logs for the active phase
+    # (never on questions, phase status overrides, or completion jumps).
+    if total_tasks <= 0 or completed_tasks == 0:
         percentage = 0.0
         stage_index = 0
         stage_label = ATTACKER_STAGES[0]
     else:
-        # Bar bands mirror emit bands: IA 0-25, Recon 25-50, Exec 50-75, Exfil 75-100.
-        stage_count = len(ATTACKER_STAGES)
-        planned_by_stage = [0] * stage_count
-        done_by_stage = [0] * stage_count
-        for task in planned_tasks:
-            index = _subphase_index(task.get("subphase_id"))
-            if index is None:
-                continue
-            planned_by_stage[index] += 1
-            if task.get("completed"):
-                done_by_stage[index] += 1
+        percentage = round(
+            max(0.0, min(100.0, (completed_tasks / total_tasks) * 100.0)),
+            2,
+        )
+        stage_index, stage_label = _stage_for_percentage(percentage)
 
-        furthest = -1
-        for event in visible:
-            index = _subphase_index(_event_subphase_value(event))
-            if index is not None and index > furthest:
-                furthest = index
-
-        if furthest < 0:
-            percentage = 0.0
-            stage_index = 0
-            stage_label = ATTACKER_STAGES[0]
-        else:
-            stage_index = furthest
-            stage_label = ATTACKER_STAGES[stage_index]
-            stage_span = 100.0 / stage_count
-            stage_floor = stage_index * stage_span
-            planned_here = max(1, planned_by_stage[stage_index])
-            done_here = min(planned_here, done_by_stage[stage_index])
-            within = done_here / planned_here
-            percentage = stage_floor + stage_span * within
-
-        if phase_status == "COMPLETED" and total_tasks and completed_tasks >= total_tasks:
-            percentage = 100.0
-            stage_index = len(ATTACKER_STAGES) - 1
-            stage_label = ATTACKER_STAGES[stage_index]
-        elif (
-            runtime is not None
-            and runtime.status == "completed"
-            and completed_tasks >= total_tasks
-            and total_tasks > 0
-        ):
-            percentage = 100.0
-            stage_index = len(ATTACKER_STAGES) - 1
-            stage_label = ATTACKER_STAGES[stage_index]
-
-        percentage = round(max(0.0, min(100.0, percentage)), 2)
-
+    phase_runtime = (ops.get("phases") or {}).get(str(active_phase)) or {}
+    phase_status = str(phase_runtime.get("status") or "IDLE")
     avatar_url = _resolve_avatar_url(participant_id)
     return {
         "scenario_id": scenario_id,

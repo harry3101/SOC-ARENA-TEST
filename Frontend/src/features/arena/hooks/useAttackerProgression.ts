@@ -1,7 +1,6 @@
 import { useArena } from "@/app/providers/arena-context";
 import type { ActivePhaseView } from "@/features/arena/hooks/useActivePhaseView";
 import { phaseNumberFromId } from "@/lib/phaseId";
-import type { EventRecord } from "@/types/api";
 
 /** Kill-chain stages — matches Pratiksha emit order + Ops progression bar. */
 export const ATTACKER_STAGES = [
@@ -10,16 +9,6 @@ export const ATTACKER_STAGES = [
   "Execution",
   "Exfiltration",
 ] as const;
-
-const SUBPHASE_INDEX: Record<string, number> = {
-  INITIAL_ACCESS: 0,
-  "INITIAL ACCESS": 0,
-  RECON: 1,
-  RECONNAISSANCE: 1,
-  EXECUTION: 2,
-  EXFILTRATION: 3,
-  EXFIL: 3,
-};
 
 export interface AttackerProgression {
   percentage: number;
@@ -32,19 +21,6 @@ export interface AttackerProgression {
   completedTasks?: number;
   totalTasks?: number;
   status: string;
-}
-
-function subphaseIndex(event: EventRecord): number | null {
-  const raw = (event.subphaseId || event.subphaseTitle || "").trim().toUpperCase();
-  if (!raw) return null;
-  const normalized = raw.replace(/[\s-]+/g, "_");
-  if (normalized in SUBPHASE_INDEX) return SUBPHASE_INDEX[normalized];
-  for (const [key, index] of Object.entries(SUBPHASE_INDEX)) {
-    if (normalized.includes(key) || raw.includes(key.replace(/_/g, " "))) {
-      return index;
-    }
-  }
-  return null;
 }
 
 /**
@@ -70,14 +46,20 @@ export function useAttackerProgression(
     20,
   );
 
-  const idle =
-    phase.status === "IDLE" ||
-    (phase.status !== "RUNNING" &&
-      phase.status !== "COMPLETED" &&
-      phaseEvents.length === 0 &&
-      !(backend && (backend.completedTasks ?? 0) > 0));
+  const backendCompleted =
+    typeof backend?.completedTasks === "number" &&
+    Number.isFinite(backend.completedTasks)
+      ? Math.max(0, backend.completedTasks)
+      : null;
+  const backendTotal =
+    typeof backend?.totalTasks === "number" &&
+    Number.isFinite(backend.totalTasks) &&
+    backend.totalTasks > 0
+      ? backend.totalTasks
+      : null;
 
-  if (idle) {
+  const hasLogs = phaseEvents.length > 0 || (backendCompleted ?? 0) > 0;
+  if (!hasLogs) {
     return {
       percentage: 0,
       avatarPosition: 0,
@@ -87,68 +69,37 @@ export function useAttackerProgression(
       eventCount: 0,
       expectedEvents,
       completedTasks: 0,
-      totalTasks: backend?.totalTasks ?? expectedEvents,
+      totalTasks: backendTotal ?? expectedEvents,
       status: "idle",
     };
   }
 
-  let furthestStage = -1;
-  for (const event of phaseEvents) {
-    const index = subphaseIndex(event);
-    if (index != null && index > furthestStage) furthestStage = index;
-  }
-
-  const backendPct =
-    typeof backend?.percentage === "number" && Number.isFinite(backend.percentage)
-      ? backend.percentage
-      : null;
-  const backendStage =
-    typeof backend?.stageIndex === "number" &&
-    backend.stageIndex >= 0 &&
-    backend.stageIndex < ATTACKER_STAGES.length
-      ? backend.stageIndex
-      : null;
-
-  const countRatio =
-    expectedEvents > 0 ? phaseEvents.length / expectedEvents : 0;
-  const stageRatio =
-    furthestStage >= 0 ? (furthestStage + 1) / ATTACKER_STAGES.length : 0;
-  const localPct = Math.min(100, Math.round(Math.max(countRatio, stageRatio) * 100));
-
-  // Prefer backend authority; never invent a mid-bar floor before logs arrive.
+  // Strictly log-driven percentage: revealed logs / total logs in this phase.
+  // Never jumps to 100% based on questions or stage shortcuts.
   const percentage =
-    backendPct != null
-      ? Math.round(Math.min(100, Math.max(0, backendPct)))
-      : phaseEvents.length === 0
-        ? 0
-        : localPct;
+    backendCompleted != null && backendTotal != null
+      ? Math.round(Math.min(100, Math.max(0, (backendCompleted / backendTotal) * 100)))
+      : Math.round(Math.min(100, Math.max(0, (phaseEvents.length / expectedEvents) * 100)));
 
   const stageIndex =
-    backendStage != null
-      ? backendStage
-      : furthestStage >= 0
-        ? furthestStage
-        : percentage >= 75
-          ? 3
-          : percentage >= 50
-            ? 2
-            : percentage >= 25
-              ? 1
-              : 0;
+    percentage >= 75
+      ? 3
+      : percentage >= 50
+        ? 2
+        : percentage >= 25
+          ? 1
+          : 0;
 
   return {
     percentage,
     avatarPosition: percentage,
     avatarUrl: backend?.avatarUrl || "/robotic-avatar.svg",
     stageIndex,
-    stageLabel:
-      backend?.stageLabel && backend.stageLabel.trim()
-        ? backend.stageLabel
-        : ATTACKER_STAGES[stageIndex],
+    stageLabel: ATTACKER_STAGES[stageIndex],
     eventCount: phaseEvents.length,
     expectedEvents,
-    completedTasks: backend?.completedTasks ?? phaseEvents.length,
-    totalTasks: backend?.totalTasks ?? expectedEvents,
+    completedTasks: backendCompleted ?? phaseEvents.length,
+    totalTasks: backendTotal ?? expectedEvents,
     status:
       phase.status === "RUNNING"
         ? "running"
