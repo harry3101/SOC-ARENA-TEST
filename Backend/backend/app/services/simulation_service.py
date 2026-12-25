@@ -980,15 +980,17 @@ async def start_simulation(
     return simulation_status(scenario_id)
 
 
+# Target replay window per 20-minute (1200s) phase: 17.5 minutes (1050s),
+# leaving ~2.5 minutes after the final log for analysts to finish Q8/flag.
+PHASE_REPLAY_MIN_SECONDS = 1020  # 17 min
+PHASE_REPLAY_TARGET_SECONDS = 1050  # 17.5 min
+PHASE_REPLAY_MAX_SECONDS = 1080  # 18 min
+
+
 def _replay_duration_for_phase(
     scenario_id: str, phase_number: int, event_count: int
 ) -> int:
-    """Pace logs to the PDF phase window (timestamp span), not the full ops timer.
-
-    Ops competition clocks stay long; SIEM + attacker bar advance across the
-    synthetic incident window so Initial Access → Recon → Execution → Exfil
-    appear in sequence during the phase.
-    """
+    """Pace phase logs across 17–18 minutes so telemetry stays aligned with the bar."""
     from datetime import datetime
 
     try:
@@ -1005,16 +1007,14 @@ def _replay_duration_for_phase(
                 continue
         if len(stamps) >= 2:
             span = max(1, int((max(stamps) - min(stamps)).total_seconds()))
-            # Keep a readable floor/ceiling for arena UX.
-            return max(60, min(360, span))
+            return max(
+                PHASE_REPLAY_MIN_SECONDS,
+                min(PHASE_REPLAY_MAX_SECONDS, span),
+            )
     except Exception:
         pass
 
-    from app.services.phase_intelligence_service import _DEFAULT_LOG_DELAY_MS
-
-    delay_ms = int(_DEFAULT_LOG_DELAY_MS.get(phase_number, 2000))
-    paced = max(1, event_count) * delay_ms // 1000
-    return max(60, min(360, paced))
+    return PHASE_REPLAY_TARGET_SECONDS
 
 
 async def start_phase_simulation(

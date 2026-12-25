@@ -16,8 +16,9 @@ from app.services.scenario_service import (
 )
 
 # Default ops timers (seconds) — v2.3 pacing is 20 min/phase.
+# Log replay spans 17–18 min (~10.6s per event for 100 events/phase).
 _DEFAULT_DURATIONS = {1: 1200, 2: 1200, 3: 1200, 4: 1200, 5: 1200}
-_DEFAULT_LOG_DELAY_MS = {1: 3200, 2: 2400, 3: 2000, 4: 1800, 5: 1500}
+_DEFAULT_LOG_DELAY_MS = {1: 10600, 2: 10600, 3: 10600, 4: 10600, 5: 10600}
 
 _MITRE_BY_KILL_CHAIN = {
     "exploitation": "TA0001 // INITIAL ACCESS",

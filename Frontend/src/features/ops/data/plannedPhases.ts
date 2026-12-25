@@ -13,8 +13,8 @@ export const FALLBACK_PLANNED_PHASES: PlannedPhase[] = [
     name: "Phishing-to-Session Hijack",
     mitre: "TA0001 // INITIAL ACCESS",
     durationSeconds: 1200,
-    logDelayMs: 3200,
-    logPaceLabel: "1 event / 3.2s",
+    logDelayMs: 10600,
+    logPaceLabel: "1 event / 10.6s",
     summary:
       "IdP SignInLogs, OAuth AuditLogs, and proxy logs modeling impossible travel, TokenReplay, and MailboxRuleCreated -> ForwardAll.",
     objectives: [
@@ -31,8 +31,8 @@ export const FALLBACK_PLANNED_PHASES: PlannedPhase[] = [
     name: "Exposed Service-to-Lateral Pivot",
     mitre: "TA0008 // LATERAL MOVEMENT",
     durationSeconds: 1200,
-    logDelayMs: 2400,
-    logPaceLabel: "1 event / 2.4s",
+    logDelayMs: 10600,
+    logPaceLabel: "1 event / 10.6s",
     summary:
       "Edge HTTP upload (POST /api/upload), nginx->/bin/sh child shell recon, Zeek internal port scan to 10.20.4.0/24, and SSH lateral hop as svc_web.",
     objectives: [
@@ -49,8 +49,8 @@ export const FALLBACK_PLANNED_PHASES: PlannedPhase[] = [
     name: "Secret Staging-to-Encoded Payload",
     mitre: "TA0009 // COLLECTION",
     durationSeconds: 1200,
-    logDelayMs: 2000,
-    logPaceLabel: "1 event / 2.0s",
+    logDelayMs: 10600,
+    logPaceLabel: "1 event / 10.6s",
     summary:
       "PowerShell EID 4104 / auditd logs containing an encrypted secret blob paired with /evidence/backup_helper.conf (AES-128-CBC + XOR 0x4F).",
     objectives: [
@@ -67,8 +67,8 @@ export const FALLBACK_PLANNED_PHASES: PlannedPhase[] = [
     name: "Command Tunnel-to-Encrypted Artifact",
     mitre: "TA0011 // COMMAND & CONTROL",
     durationSeconds: 1200,
-    logDelayMs: 1800,
-    logPaceLabel: "1 event / 1.8s",
+    logDelayMs: 10600,
+    logPaceLabel: "1 event / 10.6s",
     summary:
       "Anomalous proxy User-Agent and DNS TXT ciphertext paired with dropped /evidence/sync_decoder.py keyed from Attack 3 output.",
     objectives: [
@@ -85,8 +85,8 @@ export const FALLBACK_PLANNED_PHASES: PlannedPhase[] = [
     name: "Data Exfiltration-to-Service Disruption",
     mitre: "TA0010 // EXFILTRATION",
     durationSeconds: 1200,
-    logDelayMs: 1500,
-    logPaceLabel: "1 event / 1.5s",
+    logDelayMs: 10600,
+    logPaceLabel: "1 event / 10.6s",
     summary:
       "Full-chain IOC synthesis, bulk egress byte spike to decoded destination, backup service disruption, and host isolation containment.",
     objectives: [
