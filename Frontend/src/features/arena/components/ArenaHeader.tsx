@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { Clock3, ShieldCheck, Trophy } from "lucide-react";
+import { Clock3, Menu, ShieldCheck, Trophy } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { formatDuration, formatNumber } from "@/lib/format";
@@ -27,6 +27,7 @@ export function ArenaHeader({
   points,
   online,
   urgent,
+  onOpenMenu,
   onOpenTop10,
 }: {
   phaseCode: string;
@@ -41,6 +42,7 @@ export function ArenaHeader({
   points: number;
   online: boolean;
   urgent: boolean;
+  onOpenMenu: () => void;
   onOpenTop10: () => void;
 }) {
   const rankLabel = rank != null ? `#${String(rank).padStart(2, "0")}` : "—";
@@ -64,8 +66,17 @@ export function ArenaHeader({
           aria-hidden="true"
         />
 
-        {/* Left: Brand + Phase Pill + Animated Watch */}
+        {/* Left: Hamburger + Brand + Phase Pill + Animated Watch */}
         <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            aria-label="Open mission phases menu"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-soc-bg/80 text-soc-muted transition-colors hover:border-soc-cyan/45 hover:bg-soc-cyan/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-cyan/40"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+
           <div className="flex shrink-0 items-center gap-2.5">
             <span className="grid h-8 w-8 place-items-center rounded-xl border border-soc-cyan/40 bg-soc-cyan/15 text-soc-cyan shadow-[0_0_16px_-4px_rgba(34,211,238,0.55)]">
               <ShieldCheck className="h-4 w-4" />

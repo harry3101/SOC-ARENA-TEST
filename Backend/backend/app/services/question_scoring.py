@@ -7,9 +7,8 @@ from typing import Any
 
 from app.core.config import FREE_ATTEMPTS_PER_QUESTION, NEGATIVE_MARK_POINTS
 
-# Q1–Q5 marks inside each phase (or scenario order when unphased).
-QUESTION_POINTS_BY_SLOT = {1: 2, 2: 3, 3: 4, 4: 5, 5: 10}
-OPTIONAL_SLOT = 6
+# Q1–Q8 marks inside each phase (v2.3 Hybrid Attack Chains: 24 pts/phase, 120 pts total).
+QUESTION_POINTS_BY_SLOT = {1: 2, 2: 2, 3: 2, 4: 3, 5: 3, 6: 3, 7: 4, 8: 5}
 OPTIONAL_DEFAULT_POINTS = 10
 LOCKED_OPTIONAL_PROMPT = (
     "Optional question. It unlocks after every other question in this phase "
@@ -31,26 +30,24 @@ def question_slot(question_id: str, order: int | None = None) -> int:
 
 def is_optional_question(question: dict[str, Any]) -> bool:
     raw = question.get("raw") if isinstance(question.get("raw"), dict) else {}
-    if question.get("optional") is True or raw.get("optional") is True:
-        return True
-    slot = question_slot(str(question.get("id") or ""), question.get("order"))
-    return slot >= OPTIONAL_SLOT
+    return question.get("optional") is True or raw.get("optional") is True
 
 
 def points_for_question(question: dict[str, Any]) -> int:
-    if is_optional_question(question):
+    raw = question.get("raw") if isinstance(question.get("raw"), dict) else {}
+    for candidate in (raw.get("points"), question.get("points")):
         try:
-            explicit = int(question.get("points") or 0)
+            explicit = int(candidate) if candidate is not None else 0
         except (TypeError, ValueError):
             explicit = 0
-        return explicit if explicit > 0 else OPTIONAL_DEFAULT_POINTS
+        if explicit > 0:
+            return explicit
+    if is_optional_question(question):
+        return OPTIONAL_DEFAULT_POINTS
     slot = question_slot(str(question.get("id") or ""), question.get("order"))
     if slot in QUESTION_POINTS_BY_SLOT:
         return QUESTION_POINTS_BY_SLOT[slot]
-    try:
-        return int(question.get("points") or QUESTION_POINTS_BY_SLOT[5])
-    except (TypeError, ValueError):
-        return QUESTION_POINTS_BY_SLOT[5]
+    return QUESTION_POINTS_BY_SLOT[8]
 
 
 def negative_mark_points(question: dict[str, Any]) -> int:

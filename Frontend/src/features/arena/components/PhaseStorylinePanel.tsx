@@ -85,8 +85,8 @@ export function PhaseStorylinePanel({ phase }: { phase: ActivePhaseView }) {
 
       <AttackerProgressionBar progression={progression} />
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 [contain:layout_paint]">
-        <div>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain p-4 [contain:layout_paint]">
+        <div className="min-w-0">
           {/* MITRE ATT&CK Tactic Pill */}
           {phase.mitre ? (
             <div className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-soc-cyan/35 bg-soc-cyan/10 px-2.5 py-0.5 shadow-[0_0_14px_-6px_rgba(34,211,238,0.65)]">
@@ -97,11 +97,11 @@ export function PhaseStorylinePanel({ phase }: { phase: ActivePhaseView }) {
             </div>
           ) : null}
 
-          <h2 className="text-base font-semibold leading-snug tracking-tight text-white">
+          <h2 className="break-words text-base font-semibold leading-snug tracking-tight text-white">
             {phase.name}
           </h2>
 
-          <p className="mt-2 text-xs leading-6 text-soc-muted">
+          <p className="mt-2 break-words text-xs leading-6 text-soc-muted">
             {highlightedSummary}
           </p>
 
@@ -123,7 +123,7 @@ export function PhaseStorylinePanel({ phase }: { phase: ActivePhaseView }) {
           </div>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-soc-cyan">
             <Crosshair className="h-3.5 w-3.5" />
             Active objectives
@@ -137,13 +137,15 @@ export function PhaseStorylinePanel({ phase }: { phase: ActivePhaseView }) {
                 <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-soc-cyan/35 bg-soc-cyan/10 font-mono text-[8px] font-bold text-soc-cyan">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <span>{highlightIntelText(objective)}</span>
+                <span className="min-w-0 break-words">
+                  {highlightIntelText(objective)}
+                </span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-soc-cyan">
             <Flag className="h-3.5 w-3.5" />
             Attacker milestones
@@ -155,7 +157,7 @@ export function PhaseStorylinePanel({ phase }: { phase: ActivePhaseView }) {
                 <p className="font-mono text-[10px] font-semibold tabular-nums text-soc-emerald">
                   {milestone.time}
                 </p>
-                <p className="mt-0.5 text-[11px] leading-5 text-soc-muted">
+                <p className="mt-0.5 break-words text-[11px] leading-5 text-soc-muted">
                   {highlightIntelText(milestone.text)}
                 </p>
               </li>

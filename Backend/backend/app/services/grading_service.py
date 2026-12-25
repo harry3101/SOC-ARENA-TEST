@@ -35,6 +35,7 @@ def _grade_from_database(
         submitted,
         key.get("expected_answer"),
         key.get("accepted_variants"),
+        case_sensitive=bool(config.get("case_sensitive")),
     )
     return correct, {
         "score": 100.0 if correct else 0.0,

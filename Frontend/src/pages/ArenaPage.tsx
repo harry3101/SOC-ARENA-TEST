@@ -8,6 +8,7 @@ import { AccessRevokedOverlay } from "@/features/arena/components/AccessRevokedO
 import { ArenaHeader } from "@/features/arena/components/ArenaHeader";
 import { ArenaQuestionsPanel } from "@/features/arena/components/ArenaQuestionsPanel";
 import { BreakLockOverlay } from "@/features/arena/components/BreakLockOverlay";
+import { PhaseHistoryDrawer } from "@/features/arena/components/PhaseHistoryDrawer";
 import { PhaseStorylinePanel } from "@/features/arena/components/PhaseStorylinePanel";
 import { SiemLogsPanel } from "@/features/arena/components/SiemLogsPanel";
 import { Top10Modal } from "@/features/arena/components/Top10Modal";
@@ -29,6 +30,7 @@ export function ArenaPage() {
   const { state, globalLocked } = useOps();
   const phase = useActivePhaseView();
   const [top10Open, setTop10Open] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const ownEntry = useMemo(
     () =>
@@ -81,12 +83,13 @@ export function ArenaPage() {
         points={points}
         online={online}
         urgent={urgent}
+        onOpenMenu={() => setHistoryOpen(true)}
         onOpenTop10={() => setTop10Open(true)}
       />
 
       <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-12">
-        {/* Left Column (42%): Phase Intelligence + Investigation Questions */}
-        <div className="grid min-h-0 grid-rows-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-3 lg:col-span-5">
+        {/* Left Column (42%): 50/50 Phase Intelligence + Investigation Questions */}
+        <div className="grid min-h-0 grid-rows-2 gap-3 lg:col-span-5">
           <PhaseStorylinePanel phase={phase} />
           <ArenaQuestionsPanel />
         </div>
@@ -111,6 +114,11 @@ export function ArenaPage() {
         onClose={() => setTop10Open(false)}
         entries={participants}
         participantId={participantId}
+      />
+
+      <PhaseHistoryDrawer
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
       />
 
       {globalLocked && !revoked ? <BreakLockOverlay /> : null}

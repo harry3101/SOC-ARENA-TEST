@@ -100,21 +100,28 @@ def question_definitions(scenario_id: str) -> list[dict[str, Any]]:
         for index, question in enumerate(questions, start=1):
             question_id = question.get("question_id", f"Q{index:03d}")
             selector = selectors.get(question_id, {})
+            answer_type = question.get(
+                "answer_type", selector.get("answer_type", "string")
+            )
             names = selector.get("answer_fields", [])
-            fields = [
-                {
-                    "name": name,
-                    "label": name.replace("_", " ").title(),
-                    "type": (
-                        "number"
-                        if name.endswith(("_id", "_pid", "_port"))
-                        else "text"
-                    ),
-                    "required": True,
-                }
-                for name in names
-                if isinstance(name, str)
-            ]
+            fields = (
+                []
+                if str(answer_type).strip().lower() == "string"
+                else [
+                    {
+                        "name": name,
+                        "label": name.replace("_", " ").title(),
+                        "type": (
+                            "number"
+                            if name.endswith(("_id", "_pid", "_port"))
+                            else "text"
+                        ),
+                        "required": True,
+                    }
+                    for name in names
+                    if isinstance(name, str)
+                ]
+            )
             phase_id = question.get("phase_id") or question.get("phase")
             if isinstance(phase_id, int):
                 phase_id = f"PHASE-{phase_id:02d}"

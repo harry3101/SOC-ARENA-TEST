@@ -16,7 +16,7 @@ def get_progress(
     questions = question_definitions(scenario_id)
     completed = state.completed_for(scenario_id, participant_id)
     submissions = state.submissions_for(scenario_id, participant_id)
-    score = sum(int(item["points_awarded"]) for item in submissions)
+    score = max(0, sum(int(item["points_awarded"]) for item in submissions))
     available = get_scenario(scenario_id)["total_points"]
     total_questions = len(questions)
     completed_questions = len(completed)

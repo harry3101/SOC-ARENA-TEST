@@ -83,15 +83,24 @@ def _question_rows(scenario_id: str) -> list[dict[str, Any]]:
             continue
         question_id = str(item.get("question_id") or item.get("id") or f"Q{index:03d}")
         selector = selectors.get(question_id, {})
-        fields = [
-            {
-                "name": name,
-                "label": name.replace("_", " ").title(),
-                "type": "number" if name.endswith(("_id", "_pid", "_port")) else "text",
-                "required": True,
-            }
-            for name in _answer_fields(selector, None)
-        ]
+        question_type = str(
+            item.get("answer_type") or item.get("question_type") or "string"
+        )
+        # Single-string questions always take one input even when their
+        # derivation selector references multiple log fields (e.g. compose flags).
+        fields = (
+            []
+            if question_type.strip().lower() == "string"
+            else [
+                {
+                    "name": name,
+                    "label": name.replace("_", " ").title(),
+                    "type": "number" if name.endswith(("_id", "_pid", "_port")) else "text",
+                    "required": True,
+                }
+                for name in _answer_fields(selector, None)
+            ]
+        )
         rows.append(
             {
                 "scenario_id": scenario_id,
@@ -100,9 +109,7 @@ def _question_rows(scenario_id: str) -> list[dict[str, Any]]:
                 "question_text": str(
                     item.get("prompt") or item.get("question_text") or question_id
                 ),
-                "question_type": str(
-                    item.get("answer_type") or item.get("question_type") or "string"
-                ),
+                "question_type": question_type,
                 "points": int(item.get("points") or 10),
                 "status": "published",
                 "answer_fields": fields,
@@ -155,9 +162,13 @@ def _answer_rows(scenario_id: str) -> list[dict[str, Any]]:
                 "points": int(answer.get("points") or 10),
                 "evaluation_config": {
                     "evidence_selector": selector.get("evidence_selector") or {},
+                    "secondary_selectors": selector.get("secondary_selectors") or {},
+                    "derivation": selector.get("derivation") or {},
                     "answer_fields": _answer_fields(selector, answer),
                     "answer_type": selector.get("answer_type") or "string",
                     "phase_id": selector.get("phase_id") or answer.get("phase_id"),
+                    "format_hint": answer.get("format_hint"),
+                    "case_sensitive": bool(answer.get("case_sensitive")),
                 },
             }
         )
@@ -437,7 +448,28 @@ def db_events(scenario_id: str) -> list[dict[str, Any]] | None:
     return list(rows)
 
 
-def answers_match(submitted: Any, expected: Any, accepted_variants: Any = None) -> bool:
+def _normalize_scalar(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        return str(int(value)) if value.is_integer() else str(value).strip()
+    cleaned = str(value).strip()
+    if cleaned.endswith(".0") and cleaned[:-2].isdigit():
+        return cleaned[:-2]
+    return cleaned
+
+
+def answers_match(
+    submitted: Any,
+    expected: Any,
+    accepted_variants: Any = None,
+    *,
+    case_sensitive: bool = False,
+) -> bool:
     candidates = [expected]
     if isinstance(accepted_variants, list):
         candidates.extend(accepted_variants)
@@ -445,14 +477,19 @@ def answers_match(submitted: Any, expected: Any, accepted_variants: Any = None) 
         if isinstance(candidate, dict) or isinstance(submitted, dict):
             if isinstance(submitted, dict) and isinstance(candidate, dict):
                 if {
-                    str(key): str(value).strip().lower()
+                    str(key): _normalize_scalar(value).lower()
                     for key, value in submitted.items()
                 } == {
-                    str(key): str(value).strip().lower()
+                    str(key): _normalize_scalar(value).lower()
                     for key, value in candidate.items()
                 }:
                     return True
             continue
-        if str(submitted).strip().lower() == str(candidate).strip().lower():
+        sub = _normalize_scalar(submitted)
+        exp = _normalize_scalar(candidate)
+        if case_sensitive:
+            if sub == exp:
+                return True
+        elif sub.lower() == exp.lower():
             return True
     return False

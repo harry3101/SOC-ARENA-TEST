@@ -15,8 +15,8 @@ from app.services.scenario_service import (
     _scenario_data,
 )
 
-# Default ops timers (seconds) when story metadata has none.
-_DEFAULT_DURATIONS = {1: 900, 2: 1200, 3: 1200, 4: 900, 5: 900}
+# Default ops timers (seconds) — v2.3 pacing is 20 min/phase.
+_DEFAULT_DURATIONS = {1: 1200, 2: 1200, 3: 1200, 4: 1200, 5: 1200}
 _DEFAULT_LOG_DELAY_MS = {1: 3200, 2: 2400, 3: 2000, 4: 1800, 5: 1500}
 
 _MITRE_BY_KILL_CHAIN = {
@@ -164,7 +164,7 @@ def _build_phase(
     ]
     objectives = [
         str(question.get("prompt") or question.get("id"))
-        for question in phase_questions[:5]
+        for question in phase_questions
     ]
     if not objectives and summary:
         objectives = [summary]

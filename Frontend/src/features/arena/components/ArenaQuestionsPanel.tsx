@@ -440,7 +440,7 @@ export function ArenaQuestionsPanel() {
                 Investigation questions
               </p>
               <p className="text-[10px] uppercase tracking-[0.1em] text-soc-dim">
-                Q1 2 · Q2 3 · Q3 4 · Q4 5 · Q5 10 · 2 free attempts, then −2 · Q6 no negative
+                Q1–Q3 2 · Q4–Q6 3 · Q7 4 · Q8 5 (24 pts/phase) · 2 free attempts, then −2
               </p>
             </div>
           </div>
@@ -570,6 +570,18 @@ export function ArenaQuestionsPanel() {
                   <p className="text-[15px] font-medium leading-snug tracking-tight text-white">
                     {activeQuestion.prompt}
                   </p>
+
+                  {typeof activeQuestion.raw?.format_hint === "string" &&
+                  activeQuestion.raw.format_hint.trim() ? (
+                    <p className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-soc-cyan/25 bg-soc-cyan/[0.07] px-2.5 py-1 font-mono text-[10px] text-soc-cyan">
+                      <span className="shrink-0 font-bold uppercase tracking-[0.12em] text-soc-cyan/80">
+                        Format:
+                      </span>
+                      <span className="truncate">
+                        {activeQuestion.raw.format_hint}
+                      </span>
+                    </p>
+                  ) : null}
 
                   {submitError ? (
                     <p

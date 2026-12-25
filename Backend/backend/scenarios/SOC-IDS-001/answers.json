@@ -1,281 +1,510 @@
 {
   "scenario_id": "SOC-IDS-001",
-  "title": "Hybrid Attack Chains (v2.0): Phishing-to-Disruption",
-  "evaluation_schema_version": "2.0",
-  "source": "nagasai-answers-v2+pratiksha-logs-v2",
+  "title": "Hybrid Attack Chains (v2.3): Phishing-to-Disruption",
+  "evaluation_schema_version": "2.3",
+  "source": "v2.3-final-8q-package",
   "scoring": {
+    "questions_per_phase": 8,
     "points_per_phase": 24,
-    "distribution": [2, 3, 4, 5, 10],
+    "distribution": [
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      4,
+      5
+    ],
+    "total_questions": 40,
     "total_points": 120,
+    "phase_duration_minutes": 20,
     "phase_gate_required": true
   },
   "questions": [
     {
       "question_id": "P01-Q001",
       "phase_id": "PHASE-01",
-      "expected_answer": "a.sharma",
-      "answer_field": "username",
+      "expected_answer": "WS-014",
+      "accepted_variants": [],
+      "answer_field": "host",
       "event_id": "EVT-1175",
-      "points": 2
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "UPPERCASE-WITH-HYPHENS (e.g., WS-001)",
+      "case_sensitive": true
     },
     {
       "question_id": "P01-Q002",
       "phase_id": "PHASE-01",
-      "expected_answer": "login-verify-portal.example.org",
-      "answer_field": "query_name",
-      "event_id": "EVT-1157",
-      "points": 3
+      "expected_answer": "a.sharma",
+      "accepted_variants": [],
+      "answer_field": "username",
+      "event_id": "EVT-1175",
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "lowercase username (first.last)",
+      "case_sensitive": true
     },
     {
       "question_id": "P01-Q003",
       "phase_id": "PHASE-01",
-      "expected_answer": "185.220.101.8",
-      "answer_field": "source_ip",
-      "event_id": "EVT-1192",
-      "points": 4
+      "expected_answer": "login-verify-portal.example.org",
+      "accepted_variants": [],
+      "answer_field": "query_name",
+      "event_id": "EVT-1157",
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "lowercase domain name (no https://)",
+      "case_sensitive": true
     },
     {
       "question_id": "P01-Q004",
       "phase_id": "PHASE-01",
-      "expected_answer": "TokenReplay",
-      "answer_field": "action_name",
-      "event_id": "EVT-1193",
-      "points": 5
+      "expected_answer": "163",
+      "accepted_variants": [],
+      "answer_field": "delta_seconds",
+      "event_id": "EVT-1192",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "digits only (no units or spaces)",
+      "case_sensitive": true
     },
     {
       "question_id": "P01-Q005",
       "phase_id": "PHASE-01",
+      "expected_answer": "AS205100",
+      "accepted_variants": [],
+      "answer_field": "asn",
+      "event_id": "EVT-1192",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "UPPERCASE AS followed by digits",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P01-Q006",
+      "phase_id": "PHASE-01",
+      "expected_answer": "TokenReplay",
+      "accepted_variants": [],
+      "answer_field": "action_name",
+      "event_id": "EVT-1193",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "exact CamelCase action name (no spaces)",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P01-Q007",
+      "phase_id": "PHASE-01",
       "expected_answer": "external-archive@maildrop.example.org",
+      "accepted_variants": [],
       "answer_field": "forward_target",
       "event_id": "EVT-1197",
-      "points": 10
+      "points": 4,
+      "difficulty": "Hard",
+      "format_hint": "lowercase email address",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P01-Q008",
+      "phase_id": "PHASE-01",
+      "expected_answer": "FLAG{sess_98f2a_AS205100}",
+      "accepted_variants": [],
+      "answer_field": "answer",
+      "event_id": "EVT-1192",
+      "points": 5,
+      "difficulty": "Hard",
+      "format_hint": "FLAG{<session_id>_<asn>}",
+      "case_sensitive": true
     },
     {
       "question_id": "P02-Q001",
       "phase_id": "PHASE-02",
       "expected_answer": "WEB-DMZ-01",
+      "accepted_variants": [],
       "answer_field": "host",
-      "event_id": "EVT-2118",
-      "points": 2
+      "event_id": "EVT-2111",
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "UPPERCASE-WITH-HYPHENS",
+      "case_sensitive": true
     },
     {
       "question_id": "P02-Q002",
       "phase_id": "PHASE-02",
       "expected_answer": "sync_check.sh",
+      "accepted_variants": [],
       "answer_field": "uploaded_file",
       "event_id": "EVT-2118",
-      "points": 3
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "exact filename with extension (no path)",
+      "case_sensitive": true
     },
     {
       "question_id": "P02-Q003",
       "phase_id": "PHASE-02",
-      "expected_answer": "/bin/sh -c /var/www/uploads/sync_check.sh",
-      "answer_field": "command_line",
-      "event_id": "EVT-2120",
-      "points": 4
+      "expected_answer": "/var/www/uploads/sync_check.sh",
+      "accepted_variants": [],
+      "answer_field": "file_path",
+      "event_id": "EVT-2119",
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "exact Unix file path starting with /",
+      "case_sensitive": true
     },
     {
       "question_id": "P02-Q004",
       "phase_id": "PHASE-02",
-      "expected_answer": "10.20.4.0/24",
-      "answer_field": "target_subnet",
-      "event_id": "EVT-2131",
-      "points": 5
+      "expected_answer": "nginx",
+      "accepted_variants": [],
+      "answer_field": "parent_process_name",
+      "event_id": "EVT-2120",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "lowercase process name (no path)",
+      "case_sensitive": true
     },
     {
       "question_id": "P02-Q005",
       "phase_id": "PHASE-02",
+      "expected_answer": "10.20.4.0/24",
+      "accepted_variants": [],
+      "answer_field": "target_subnet",
+      "event_id": "EVT-2131",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "CIDR notation (x.x.x.x/yy)",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P02-Q006",
+      "phase_id": "PHASE-02",
       "expected_answer": "10.20.4.10",
+      "accepted_variants": [],
       "answer_field": "destination_ip",
+      "event_id": "EVT-2131",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "IPv4 address",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P02-Q007",
+      "phase_id": "PHASE-02",
+      "expected_answer": "svc_web",
+      "accepted_variants": [],
+      "answer_field": "username",
       "event_id": "EVT-2144",
-      "points": 10
+      "points": 4,
+      "difficulty": "Hard",
+      "format_hint": "exact lowercase username",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P02-Q008",
+      "phase_id": "PHASE-02",
+      "expected_answer": "FLAG{185.220.101.8_svc_web_10.20.4.10}",
+      "accepted_variants": [],
+      "answer_field": "answer",
+      "event_id": "EVT-2144",
+      "points": 5,
+      "difficulty": "Hard",
+      "format_hint": "FLAG{<ext_ip>_<username>_<internal_ip>}",
+      "case_sensitive": true
     },
     {
       "question_id": "P03-Q001",
       "phase_id": "PHASE-03",
       "expected_answer": "SRV-APP-04",
+      "accepted_variants": [],
       "answer_field": "host",
       "event_id": "EVT-3130",
-      "points": 2
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "UPPERCASE-WITH-HYPHENS",
+      "case_sensitive": true
     },
     {
       "question_id": "P03-Q002",
       "phase_id": "PHASE-03",
-      "expected_answer": "/evidence/backup_helper.conf",
-      "answer_field": "cipher_hint",
+      "expected_answer": "evidence/backup_helper.conf",
+      "accepted_variants": [
+        "/evidence/backup_helper.conf"
+      ],
+      "answer_field": "artifact_file",
       "event_id": "EVT-3130",
-      "points": 3
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "relative artifact path (no leading /, e.g., evidence/file.conf)",
+      "case_sensitive": true
     },
     {
       "question_id": "P03-Q003",
       "phase_id": "PHASE-03",
       "expected_answer": "/var/lib/.bk_cache",
-      "answer_field": "command_line",
-      "event_id": "EVT-3127",
-      "points": 4
+      "accepted_variants": [],
+      "answer_field": "file_path",
+      "event_id": "EVT-3132",
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "exact Unix directory path starting with / (no trailing slash)",
+      "case_sensitive": true
     },
     {
       "question_id": "P03-Q004",
       "phase_id": "PHASE-03",
-      "expected_answer": "db_admin",
-      "answer_field": "username",
-      "event_id": "EVT-3147",
-      "points": 5
+      "expected_answer": "P@ssw0rd_Stag3!",
+      "accepted_variants": [],
+      "answer_field": "answer",
+      "event_id": "EVT-3130",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "exact case-sensitive password string",
+      "case_sensitive": true
     },
     {
       "question_id": "P03-Q005",
       "phase_id": "PHASE-03",
+      "expected_answer": "finance_db",
+      "accepted_variants": [],
+      "answer_field": "database_name",
+      "event_id": "EVT-3156",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "exact lowercase database name",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P03-Q006",
+      "phase_id": "PHASE-03",
+      "expected_answer": "84200",
+      "accepted_variants": [],
+      "answer_field": "rows_returned",
+      "event_id": "EVT-3156",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "digits only (no commas)",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P03-Q007",
+      "phase_id": "PHASE-03",
       "expected_answer": "/var/lib/.bk_cache/finance_backup_q4.tar.gz",
+      "accepted_variants": [],
       "answer_field": "file_path",
       "event_id": "EVT-3159",
-      "points": 10
+      "points": 4,
+      "difficulty": "Hard",
+      "format_hint": "exact Unix file path starting with /",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P03-Q008",
+      "phase_id": "PHASE-03",
+      "expected_answer": "FLAG{db_admin_P@ssw0rd_Stag3!}",
+      "accepted_variants": [],
+      "answer_field": "answer",
+      "event_id": "EVT-3130",
+      "points": 5,
+      "difficulty": "Hard",
+      "format_hint": "FLAG{<db_user>_<password>}",
+      "case_sensitive": true
     },
     {
       "question_id": "P04-Q001",
       "phase_id": "PHASE-04",
-      "expected_answer": "/evidence/sync_decoder.py",
-      "answer_field": "command_line",
+      "expected_answer": "evidence/sync_decoder.py",
+      "accepted_variants": [
+        "/evidence/sync_decoder.py"
+      ],
+      "answer_field": "artifact_file",
       "event_id": "EVT-4112",
-      "points": 2
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "relative artifact path (no leading /, e.g., evidence/script.py)",
+      "case_sensitive": true
     },
     {
       "question_id": "P04-Q002",
       "phase_id": "PHASE-04",
-      "expected_answer": "203.0.113.80",
-      "answer_field": "resolved_ip",
+      "expected_answer": "s3-cdn-sync.example.net",
+      "accepted_variants": [],
+      "answer_field": "query_name",
       "event_id": "EVT-4119",
-      "points": 3
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "lowercase domain name (no https://)",
+      "case_sensitive": true
     },
     {
       "question_id": "P04-Q003",
       "phase_id": "PHASE-04",
-      "expected_answer": "305e32f2f8f6bd9aefdb68128c80b035.sync-meta.example.net",
-      "answer_field": "query_name",
-      "event_id": "EVT-4117",
-      "points": 4
+      "expected_answer": "203.0.113.80",
+      "accepted_variants": [],
+      "answer_field": "resolved_ip",
+      "event_id": "EVT-4119",
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "IPv4 address",
+      "case_sensitive": true
     },
     {
       "question_id": "P04-Q004",
       "phase_id": "PHASE-04",
-      "expected_answer": "/v1/heartbeat",
-      "answer_field": "uri_path",
-      "event_id": "EVT-4121",
-      "points": 5
+      "expected_answer": "305e32f2f8f6bd9aefdb68128c80b035.sync-meta.example.net",
+      "accepted_variants": [],
+      "answer_field": "query_name",
+      "event_id": "EVT-4117",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "lowercase FQDN",
+      "case_sensitive": true
     },
     {
       "question_id": "P04-Q005",
       "phase_id": "PHASE-04",
+      "expected_answer": "/v1/heartbeat",
+      "accepted_variants": [],
+      "answer_field": "uri_path",
+      "event_id": "EVT-4121",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "exact URI path starting with /",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P04-Q006",
+      "phase_id": "PHASE-04",
+      "expected_answer": "SyncClient/2.1",
+      "accepted_variants": [],
+      "answer_field": "user_agent",
+      "event_id": "EVT-4121",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "ClientName/Version (before ;blob=)",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P04-Q007",
+      "phase_id": "PHASE-04",
       "expected_answer": "s3-cdn-sync.example.net/v2/archive/ingest",
-      "answer_field": "decoded_destination",
-      "event_id": "EVT-4124",
-      "points": 10
+      "accepted_variants": [],
+      "answer_field": "user_agent",
+      "event_id": "EVT-4121",
+      "points": 4,
+      "difficulty": "Hard",
+      "format_hint": "domain/path (no https://)",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P04-Q008",
+      "phase_id": "PHASE-04",
+      "expected_answer": "FLAG{s3-cdn-sync.example.net/v2/archive/ingest}",
+      "accepted_variants": [],
+      "answer_field": "user_agent",
+      "event_id": "EVT-4121",
+      "points": 5,
+      "difficulty": "Hard",
+      "format_hint": "FLAG{<domain>/<uri>}",
+      "case_sensitive": true
     },
     {
       "question_id": "P05-Q001",
       "phase_id": "PHASE-05",
       "expected_answer": "203.0.113.80",
+      "accepted_variants": [],
       "answer_field": "destination_ip",
       "event_id": "EVT-5121",
-      "points": 2
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "IPv4 address",
+      "case_sensitive": true
     },
     {
       "question_id": "P05-Q002",
       "phase_id": "PHASE-05",
-      "expected_answer": "/v2/archive/ingest",
-      "answer_field": "uri_path",
-      "event_id": "EVT-5122",
-      "points": 3
+      "expected_answer": "524288000",
+      "accepted_variants": [],
+      "answer_field": "bytes_sent",
+      "event_id": "EVT-5121",
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "digits only (no commas or units)",
+      "case_sensitive": true
     },
     {
       "question_id": "P05-Q003",
       "phase_id": "PHASE-05",
-      "expected_answer": "backup-agent.service",
-      "answer_field": "service_name",
-      "event_id": "EVT-5131",
-      "points": 4
+      "expected_answer": "/v2/archive/ingest",
+      "accepted_variants": [],
+      "answer_field": "uri_path",
+      "event_id": "EVT-5122",
+      "points": 2,
+      "difficulty": "Easy",
+      "format_hint": "exact URI path starting with /",
+      "case_sensitive": true
     },
     {
       "question_id": "P05-Q004",
       "phase_id": "PHASE-05",
-      "expected_answer": "crontab -r -u db_backup_svc",
-      "answer_field": "command_line",
-      "event_id": "EVT-5135",
-      "points": 5
+      "expected_answer": "backup-agent.service",
+      "accepted_variants": [],
+      "answer_field": "service_name",
+      "event_id": "EVT-5131",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "lowercase-with-hyphens.service",
+      "case_sensitive": true
     },
     {
       "question_id": "P05-Q005",
       "phase_id": "PHASE-05",
+      "expected_answer": "db_backup_svc",
+      "accepted_variants": [],
+      "answer_field": "command_line",
+      "event_id": "EVT-5135",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "exact lowercase username",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P05-Q006",
+      "phase_id": "PHASE-05",
+      "expected_answer": "/var/backups/nightly/db_snapshot_latest.bak",
+      "accepted_variants": [],
+      "answer_field": "file_path",
+      "event_id": "EVT-5139",
+      "points": 3,
+      "difficulty": "Medium",
+      "format_hint": "exact Unix file path starting with /",
+      "case_sensitive": true
+    },
+    {
+      "question_id": "P05-Q007",
+      "phase_id": "PHASE-05",
       "expected_answer": "RevokeSession",
+      "accepted_variants": [],
       "answer_field": "action_name",
       "event_id": "EVT-5162",
-      "points": 10
-    }
-  ],
-  "phases": [
-    {
-      "phase_id": "PHASE-01",
-      "storyline_stage": "Phishing-to-Session Hijack",
-      "flag": "FLAG{sess_98f2a_AS205100}",
-      "expected_answer_summary": "a.sharma's session sess_98f2a was phished via login-verify-portal.example.org, replayed from 185.220.101.8 (TokenReplay, AS205100), and used to create a ForwardAll rule to external-archive@maildrop.example.org.",
-      "required_concepts": [
-        "a.sharma",
-        "login-verify-portal.example.org",
-        "185.220.101.8",
-        "TokenReplay",
-        "external-archive@maildrop.example.org"
-      ]
+      "points": 4,
+      "difficulty": "Hard",
+      "format_hint": "exact CamelCase action name (no spaces)",
+      "case_sensitive": true
     },
     {
-      "phase_id": "PHASE-02",
-      "storyline_stage": "Exposed Service-to-Lateral Pivot",
-      "flag": "FLAG{185.220.101.8_svc_web_10.20.4.10}",
-      "expected_answer_summary": "185.220.101.8 uploaded sync_check.sh to WEB-DMZ-01, nginx spawned /bin/sh -c /var/www/uploads/sync_check.sh, scanned 10.20.4.0/24, and pivoted via SSH publickey as svc_web to 10.20.4.10 (SRV-APP-04).",
-      "required_concepts": [
-        "WEB-DMZ-01",
-        "sync_check.sh",
-        "/bin/sh -c /var/www/uploads/sync_check.sh",
-        "10.20.4.0/24",
-        "10.20.4.10"
-      ]
-    },
-    {
-      "phase_id": "PHASE-03",
-      "storyline_stage": "Secret Staging-to-Encoded Payload",
-      "flag": "FLAG{db_admin_P@ssw0rd_Stag3!}",
-      "expected_answer_summary": "PowerShell 4104 on SRV-APP-04 referenced /evidence/backup_helper.conf, staged artifacts in /var/lib/.bk_cache, authenticated as db_admin on DB-SRV-01 (10.20.4.20), and created /var/lib/.bk_cache/finance_backup_q4.tar.gz.",
-      "required_concepts": [
-        "SRV-APP-04",
-        "/evidence/backup_helper.conf",
-        "/var/lib/.bk_cache",
-        "db_admin",
-        "/var/lib/.bk_cache/finance_backup_q4.tar.gz"
-      ]
-    },
-    {
-      "phase_id": "PHASE-04",
-      "storyline_stage": "Command Tunnel-to-Encrypted Artifact",
-      "flag": "FLAG{s3-cdn-sync.example.net/v2/archive/ingest}",
-      "expected_answer_summary": "/evidence/sync_decoder.py was dropped on SRV-APP-04; s3-cdn-sync.example.net resolved to 203.0.113.80; DNS TXT 305e32f2f8f6bd9aefdb68128c80b035.sync-meta.example.net and proxy /v1/heartbeat carried an RC4 blob decoding to s3-cdn-sync.example.net/v2/archive/ingest.",
-      "required_concepts": [
-        "/evidence/sync_decoder.py",
-        "203.0.113.80",
-        "305e32f2f8f6bd9aefdb68128c80b035.sync-meta.example.net",
-        "/v1/heartbeat",
-        "s3-cdn-sync.example.net/v2/archive/ingest"
-      ]
-    },
-    {
+      "question_id": "P05-Q008",
       "phase_id": "PHASE-05",
-      "storyline_stage": "Data Exfiltration-to-Service Disruption",
-      "flag": "FLAG{SRV-APP-04_backup-agent_203.0.113.80}",
-      "expected_answer_summary": "SRV-APP-04 exfiltrated finance_backup_q4.tar.gz to 203.0.113.80 via POST /v2/archive/ingest, disabled backup-agent.service and ran crontab -r -u db_backup_svc on DB-SRV-01, and SOC revoked sess_98f2a via RevokeSession.",
-      "required_concepts": [
-        "203.0.113.80",
-        "/v2/archive/ingest",
-        "backup-agent.service",
-        "crontab -r -u db_backup_svc",
-        "RevokeSession"
-      ]
+      "expected_answer": "FLAG{SRV-APP-04_backup-agent_203.0.113.80}",
+      "accepted_variants": [],
+      "answer_field": "answer",
+      "event_id": "EVT-5121",
+      "points": 5,
+      "difficulty": "Hard",
+      "format_hint": "FLAG{<host>_<service>_<ip>}",
+      "case_sensitive": true
     }
   ]
 }

@@ -1,1 +1,162 @@
-{}
+{
+  "P01-Q001": [
+    "Filter Phase 1 authentication logs for SessionID sess_98f2a.",
+    "Check the host/hostname field on the Bengaluru sign-in event."
+  ],
+  "P01-Q002": [
+    "Check the username field on the impossible-travel IdP SignInLog events.",
+    "Correlate the same username across OAuth AuditLogs in Phase 1."
+  ],
+  "P01-Q003": [
+    "Filter Phase 1 dns_query events on host WS-014.",
+    "Find the domain queried by chrome.exe that resolved to 185.220.101.8."
+  ],
+  "P01-Q004": [
+    "Compare the UTC timestamps of the Bengaluru (AS9498) and Frankfurt (AS205100) logins for a.sharma.",
+    "Check delta_seconds (09:16:45Z minus 09:14:02Z)."
+  ],
+  "P01-Q005": [
+    "Inspect the Frankfurt, DE authentication event from 185.220.101.8.",
+    "Do not confuse it with the legitimate Bengaluru corporate ASN (AS9498)."
+  ],
+  "P01-Q006": [
+    "Filter Phase 1 api_access logs with log_source oauth_audit.",
+    "Check the action logged right after the impossible-travel sign-in."
+  ],
+  "P01-Q007": [
+    "Look for MailboxRuleCreated -> ForwardAll in Phase 1 OAuth AuditLogs.",
+    "Extract the target email address exactly as logged."
+  ],
+  "P01-Q008": [
+    "Use the SessionID shared across both Bengaluru and Frankfurt sign-ins.",
+    "Join the SessionID and attacker ASN with an underscore inside FLAG{...}."
+  ],
+  "P02-Q001": [
+    "Filter Phase 2 web_access logs with log_source edge_http.",
+    "Check which host received requests from 185.220.101.8."
+  ],
+  "P02-Q002": [
+    "Filter Phase 2 web_access logs for uri_path /api/upload with status 200.",
+    "Extract only the uploaded filename, not the directory path."
+  ],
+  "P02-Q003": [
+    "Filter Phase 2 file_event logs on WEB-DMZ-01 right after EVT-2118.",
+    "Look under /var/www/uploads/."
+  ],
+  "P02-Q004": [
+    "Search Phase 2 process_creation logs on WEB-DMZ-01 where process_name is sh.",
+    "Check the parent_process_name field (PID 1420)."
+  ],
+  "P02-Q005": [
+    "Filter Phase 2 network_connection logs with log_source zeek_netflow from source_ip 10.20.0.15.",
+    "Check the target_subnet field across the 4 consecutive internal probes."
+  ],
+  "P02-Q006": [
+    "Filter Phase 2 Zeek NetFlow probes for destination_port 22 and conn_state SYNACK.",
+    "Verify the same destination IP appears in the accepted SSH publickey log."
+  ],
+  "P02-Q007": [
+    "Filter Phase 2 authentication logs with log_source auth_log and auth_package ssh-publickey.",
+    "Check which account logged in from 10.20.0.15."
+  ],
+  "P02-Q008": [
+    "Combine the external upload IP (185.220.101.8), pivot user (svc_web), and SRV-APP-04 IP (10.20.4.10).",
+    "Separate the three values with underscores inside FLAG{...}."
+  ],
+  "P03-Q001": [
+    "Filter Phase 3 process_creation logs for event_code 4104 or process pwsh.",
+    "Check the host/hostname field."
+  ],
+  "P03-Q002": [
+    "Check the artifact_file field on the Phase 3 Event Code 4104 log.",
+    "Submit the relative path under evidence/ without a leading slash."
+  ],
+  "P03-Q003": [
+    "Filter Phase 3 file_event logs on SRV-APP-04 created by pwsh.",
+    "Submit only the parent hidden directory under /var/lib/ (omit /stage_env.tmp)."
+  ],
+  "P03-Q004": [
+    "Read evidence/backup_helper.conf for key_hex, iv_hex, and xor_key (0x4F).",
+    "Apply Base64 decode -> XOR 0x4F -> AES-128-CBC decrypt -> PKCS7 unpad, then extract the password after db_admin:."
+  ],
+  "P03-Q005": [
+    "Filter Phase 3 database_query logs on host DB-SRV-01.",
+    "Check the database_name field on the 84,200-row COPY export event."
+  ],
+  "P03-Q006": [
+    "Filter Phase 3 database_query logs on DB-SRV-01 for COPY public.finance_records.",
+    "Submit rows_returned as plain digits without commas."
+  ],
+  "P03-Q007": [
+    "Filter Phase 3 file_event logs on SRV-APP-04 where process_name is tar.",
+    "Check the full file_path of the 524288000-byte .tar.gz file."
+  ],
+  "P03-Q008": [
+    "Replace the colon in db_admin:P@ssw0rd_Stag3! with an underscore.",
+    "Preserve exact capitalization and special characters inside FLAG{...}."
+  ],
+  "P04-Q001": [
+    "Filter Phase 4 process_creation logs on SRV-APP-04 for chmod.",
+    "Submit the artifact_file value under evidence/ without a leading slash."
+  ],
+  "P04-Q002": [
+    "Filter Phase 4 dns_query logs on SRV-APP-04 where query_type is A.",
+    "Look for the domain resolving to external IP 203.0.113.80."
+  ],
+  "P04-Q003": [
+    "Check the resolved_ip field on EVT-4119.",
+    "Verify the same IP is contacted in the subsequent Proxy web_access logs."
+  ],
+  "P04-Q004": [
+    "Filter Phase 4 dns_query events on SRV-APP-04 for query_type TXT.",
+    "Copy the full 32-hex-character subdomain ending in .sync-meta.example.net."
+  ],
+  "P04-Q005": [
+    "Filter Phase 4 web_access logs on SRV-APP-04 targeting s3-cdn-sync.example.net.",
+    "Check the URI path on the GET request carrying ;blob= in its User-Agent."
+  ],
+  "P04-Q006": [
+    "Look at the beginning of the user_agent field on the /v1/heartbeat request.",
+    "Stop right before the semicolon (;blob=...)."
+  ],
+  "P04-Q007": [
+    "Run: python evidence/sync_decoder.py --blob <BASE64_FROM_EVT-4121> --secret P@ssw0rd_Stag3!",
+    "Extract the decoded external endpoint (domain plus /v2/archive/ingest)."
+  ],
+  "P04-Q008": [
+    "Place the exact decoded domain and ingest URI inside FLAG{...}.",
+    "Do not add https:// or spaces."
+  ],
+  "P05-Q001": [
+    "Filter Phase 5 network_connection events on SRV-APP-04 for the largest bytes_sent transfer.",
+    "Extract destination_ip without the port number."
+  ],
+  "P05-Q002": [
+    "Check bytes_sent on the primary transfer from SRV-APP-04 (500 MiB = 524288000).",
+    "Submit plain digits with no commas or 'bytes' text."
+  ],
+  "P05-Q003": [
+    "Filter Phase 5 web_access logs on SRV-APP-04 for HTTP POST status 200.",
+    "Submit only the URI path starting with /."
+  ],
+  "P05-Q004": [
+    "Filter Phase 5 process_creation logs on DB-SRV-01 for systemctl.",
+    "Include the .service suffix."
+  ],
+  "P05-Q005": [
+    "Filter Phase 5 process_creation logs on DB-SRV-01 for process crontab.",
+    "Extract only the username passed after the -u flag in command_line."
+  ],
+  "P05-Q006": [
+    "Filter Phase 5 file_event logs on DB-SRV-01 for delete actions under /var/backups/.",
+    "Copy the full .bak file path."
+  ],
+  "P05-Q007": [
+    "Filter Phase 5 logs where username is soc_responder and log_source is containment.",
+    "Check the IdP API action targeting sess_98f2a."
+  ],
+  "P05-Q008": [
+    "Use SRV-APP-04, backup-agent (drop .service), and 203.0.113.80.",
+    "Join them with underscores inside FLAG{...}."
+  ]
+}

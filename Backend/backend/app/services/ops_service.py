@@ -19,11 +19,11 @@ PhaseStatus = Literal["IDLE", "RUNNING", "PAUSED", "COMPLETED"]
 PhaseAction = Literal["start", "pause", "resume", "restart", "complete"]
 
 PHASE_DURATIONS: dict[int, int] = {
-    1: 900,
+    1: 1200,
     2: 1200,
     3: 1200,
-    4: 900,
-    5: 900,
+    4: 1200,
+    5: 1200,
 }
 PHASE_IDS = tuple(PHASE_DURATIONS.keys())
 

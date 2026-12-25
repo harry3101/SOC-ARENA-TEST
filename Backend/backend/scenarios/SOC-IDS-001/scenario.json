@@ -1,10 +1,10 @@
 {
   "scenario_id": "SOC-IDS-001",
-  "title": "Hybrid Attack Chains (v2.0): Phishing-to-Disruption",
+  "title": "Hybrid Attack Chains (v2.3): Phishing-to-Disruption",
   "description": "5-phase hybrid SOC challenge storyline aligned with SOC_Arena_Hackathon_Attack_Chains___Developer_Guide.pdf: (1) Phishing-to-Session Hijack, (2) Exposed Service-to-Lateral Pivot, (3) Secret Staging-to-Encoded Payload with /evidence/backup_helper.conf, (4) Command Tunnel-to-Encrypted Artifact with /evidence/sync_decoder.py keyed from Attack 3, and (5) Data Exfiltration-to-Service Disruption with service-stop triage and host isolation.",
   "difficulty": "Medium",
   "category": "IDS & Network Intrusion",
-  "version": "2.0",
+  "version": "2.3",
   "template_type": "ids_compromise_investigation",
   "execution_mode": "STRICT_SEQUENTIAL_KILL_CHAIN",
   "story_source": "SOC-ARENA-feature-nagasai-scenario",

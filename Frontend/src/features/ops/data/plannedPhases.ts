@@ -12,7 +12,7 @@ export const FALLBACK_PLANNED_PHASES: PlannedPhase[] = [
     code: "PHASE 01",
     name: "Phishing-to-Session Hijack",
     mitre: "TA0001 // INITIAL ACCESS",
-    durationSeconds: 900,
+    durationSeconds: 1200,
     logDelayMs: 3200,
     logPaceLabel: "1 event / 3.2s",
     summary:
@@ -66,7 +66,7 @@ export const FALLBACK_PLANNED_PHASES: PlannedPhase[] = [
     code: "PHASE 04",
     name: "Command Tunnel-to-Encrypted Artifact",
     mitre: "TA0011 // COMMAND & CONTROL",
-    durationSeconds: 900,
+    durationSeconds: 1200,
     logDelayMs: 1800,
     logPaceLabel: "1 event / 1.8s",
     summary:
@@ -84,7 +84,7 @@ export const FALLBACK_PLANNED_PHASES: PlannedPhase[] = [
     code: "PHASE 05",
     name: "Data Exfiltration-to-Service Disruption",
     mitre: "TA0010 // EXFILTRATION",
-    durationSeconds: 900,
+    durationSeconds: 1200,
     logDelayMs: 1500,
     logPaceLabel: "1 event / 1.5s",
     summary:
