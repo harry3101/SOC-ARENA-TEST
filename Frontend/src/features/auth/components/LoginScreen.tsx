@@ -5,7 +5,6 @@ import {
   EyeOff,
   KeyRound,
   LockKeyhole,
-  Mail,
   Radio,
   ShieldCheck,
   Siren,
@@ -36,13 +35,9 @@ function BrandMark() {
 }
 
 export function LoginScreen() {
-  const { login, register } = useAuth();
+  const { login } = useAuth();
   const formId = useId();
-  const [mode, setMode] = useState<"login" | "register">("login");
   const [loginValue, setLoginValue] = useState("");
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,15 +48,7 @@ export function LoginScreen() {
     setError(null);
     setBusy(true);
     try {
-      const result =
-        mode === "login"
-          ? await login({ login: loginValue, password })
-          : await register({
-              username,
-              email,
-              password,
-              displayName: displayName || undefined,
-            });
+      const result = await login({ login: loginValue, password });
       if (!result.ok) setError(result.error);
     } finally {
       setBusy(false);
@@ -115,140 +102,44 @@ export function LoginScreen() {
           </p>
         </section>
 
-        <section className="panel p-5 sm:p-7">
+        <section className="panel flex flex-col justify-center p-5 sm:p-7">
           <div className="lg:hidden">
             <BrandMark />
           </div>
 
           <div className="mt-6 lg:mt-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-arena-accent">
-              {mode === "login" ? "Participant login" : "Create account"}
+              Participant login
             </p>
             <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-arena-text">
-              {mode === "login" ? "Join the mission" : "Register for the arena"}
+              Join the mission
             </h2>
             <p className="mt-1.5 text-xs leading-5 text-arena-muted">
-              {mode === "login"
-                ? "Use your username or email and password. Your JWT session lasts up to 24 hours."
-                : "Choose a unique username. Your simulator progress will only belong to this account."}
+              Use your username or email and password. Your JWT session lasts up
+              to 24 hours.
             </p>
-          </div>
-
-          <div className="mt-4 flex gap-2 rounded-lg border border-arena-border-soft bg-arena-bg/40 p-1">
-            <button
-              type="button"
-              className={`flex-1 rounded-md px-3 py-2 text-xs font-medium transition ${
-                mode === "login"
-                  ? "bg-arena-accent/15 text-arena-accent"
-                  : "text-arena-muted hover:text-arena-text"
-              }`}
-              onClick={() => {
-                setMode("login");
-                setError(null);
-              }}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              className={`flex-1 rounded-md px-3 py-2 text-xs font-medium transition ${
-                mode === "register"
-                  ? "bg-arena-accent/15 text-arena-accent"
-                  : "text-arena-muted hover:text-arena-text"
-              }`}
-              onClick={() => {
-                setMode("register");
-                setError(null);
-              }}
-            >
-              Register
-            </button>
           </div>
 
           <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
-            {mode === "login" ? (
-              <div>
-                <label
-                  htmlFor={`${formId}-login`}
-                  className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
-                >
-                  <UserRound className="h-3.5 w-3.5 text-arena-accent" />
-                  Username or email
-                </label>
-                <input
-                  id={`${formId}-login`}
-                  name="login"
-                  className="field"
-                  value={loginValue}
-                  onChange={(event) => setLoginValue(event.target.value)}
-                  placeholder="analyst01 or you@example.com"
-                  autoComplete="username"
-                  required
-                />
-              </div>
-            ) : (
-              <>
-                <div>
-                  <label
-                    htmlFor={`${formId}-username`}
-                    className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
-                  >
-                    <UserRound className="h-3.5 w-3.5 text-arena-accent" />
-                    Username
-                  </label>
-                  <input
-                    id={`${formId}-username`}
-                    name="username"
-                    className="field font-mono"
-                    value={username}
-                    onChange={(event) => setUsername(event.target.value)}
-                    placeholder="analyst01"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    required
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor={`${formId}-email`}
-                    className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
-                  >
-                    <Mail className="h-3.5 w-3.5 text-arena-accent" />
-                    Email
-                  </label>
-                  <input
-                    id={`${formId}-email`}
-                    name="email"
-                    type="email"
-                    className="field"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor={`${formId}-display`}
-                    className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
-                  >
-                    <Users className="h-3.5 w-3.5 text-arena-accent" />
-                    Display name (optional)
-                  </label>
-                  <input
-                    id={`${formId}-display`}
-                    name="displayName"
-                    className="field"
-                    value={displayName}
-                    onChange={(event) => setDisplayName(event.target.value)}
-                    placeholder="Blue Team Alpha"
-                    maxLength={60}
-                  />
-                </div>
-              </>
-            )}
+            <div>
+              <label
+                htmlFor={`${formId}-login`}
+                className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-arena-muted"
+              >
+                <UserRound className="h-3.5 w-3.5 text-arena-accent" />
+                Username or email
+              </label>
+              <input
+                id={`${formId}-login`}
+                name="login"
+                className="field"
+                value={loginValue}
+                onChange={(event) => setLoginValue(event.target.value)}
+                placeholder="analyst01 or you@example.com"
+                autoComplete="username"
+                required
+              />
+            </div>
 
             <div>
               <label
@@ -267,9 +158,7 @@ export function LoginScreen() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="At least 8 characters"
-                  autoComplete={
-                    mode === "login" ? "current-password" : "new-password"
-                  }
+                  autoComplete="current-password"
                   minLength={8}
                   required
                 />
@@ -298,11 +187,7 @@ export function LoginScreen() {
             ) : null}
 
             <button type="submit" className="btn-primary w-full" disabled={busy}>
-              {busy
-                ? "Please wait…"
-                : mode === "login"
-                  ? "Enter arena"
-                  : "Create account"}
+              {busy ? "Please wait…" : "Enter arena"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>

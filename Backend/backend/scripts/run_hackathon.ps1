@@ -10,14 +10,14 @@ $Python = Join-Path $Root ".venv\Scripts\python.exe"
 if (-not (Test-Path $Python)) {
   Write-Host "Creating venv + installing requirements..."
   py -3 -m venv .venv
-  & (Join-Path $Root ".venv\Scripts\pip.exe") install -r requirements.txt
+  & $Python -m pip install -r requirements.txt
 }
 
 $env:PYTHONUNBUFFERED = "1"
 # Optional: raise Windows socket backlog friendliness via uvicorn flags below.
 
 Write-Host "Starting SOC Arena API for hackathon load (1 worker, high concurrency)..."
-& (Join-Path $Root ".venv\Scripts\uvicorn.exe") app.main:app `
+& $Python -m uvicorn app.main:app `
   --host 0.0.0.0 `
   --port 8000 `
   --workers 1 `

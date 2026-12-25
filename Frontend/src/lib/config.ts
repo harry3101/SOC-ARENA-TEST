@@ -8,7 +8,7 @@ export const API_BASE_URL = (
 
 export const SCENARIO_ID =
   (import.meta.env.VITE_SCENARIO_ID as string | undefined)?.trim() ||
-  "SOC-TEST-001";
+  "SOC-IDS-001";
 
 export const API_TIMEOUT_MS = 20_000;
 export const GET_CACHE_TTL_MS = 15_000;

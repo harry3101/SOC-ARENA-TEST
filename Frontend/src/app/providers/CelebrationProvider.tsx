@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ShieldCheck, Sparkles } from "lucide-react";
 
 import {
   CelebrationContext,
@@ -17,7 +18,7 @@ import { playSuccessChime } from "@/features/celebration/services/celebrationSou
 import { formatNumber } from "@/lib/format";
 
 const SOUND_STORAGE_KEY = "soc-arena.celebration-sound";
-const TOAST_DURATION_MS = 3_200;
+const TOAST_DURATION_MS = 3_400;
 
 interface CelebrationToast {
   id: number;
@@ -70,7 +71,7 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
 
       setToast({
         id: Date.now(),
-        message: options?.message ?? "Correct flag captured",
+        message: options?.message ?? "Flag Verified — Target Neutralized",
         points: options?.points,
       });
 
@@ -116,25 +117,47 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role="status"
-            className="celebration-toast flex items-center gap-3 rounded-xl border border-arena-green/35 bg-arena-panel/95 px-4 py-3 text-sm text-arena-text shadow-[0_18px_60px_-18px_rgba(74,222,128,0.45)] backdrop-blur-md"
+            className="celebration-toast relative overflow-hidden rounded-xl border border-soc-emerald/50 bg-[#061816]/95 px-5 py-3.5 text-sm text-white shadow-[0_0_55px_-10px_rgba(16,185,129,0.65)] backdrop-blur-xl"
           >
-            <span className="text-xl" aria-hidden="true">
-              🎉
-            </span>
-            <span>
-              <span className="block font-semibold text-arena-green">
-                {toast.message}
-              </span>
-              {toast.points && toast.points > 0 ? (
-                <span className="block text-[11px] text-arena-muted">
-                  +{formatNumber(toast.points)} points verified by the backend
+            {/* Tactical scanline sweep */}
+            <div
+              className="success-scan-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-soc-emerald/25 to-transparent"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-soc-emerald to-transparent"
+              aria-hidden="true"
+            />
+
+            <div className="relative flex items-center gap-3.5">
+              {/* Pulsing verified shield */}
+              <div className="relative grid h-10 w-10 shrink-0 place-items-center">
+                <span
+                  className="success-ring-burst absolute inset-0 rounded-full border border-soc-emerald/70"
+                  aria-hidden="true"
+                />
+                <span className="relative grid h-10 w-10 place-items-center rounded-full border border-soc-emerald/60 bg-soc-emerald/20 text-soc-emerald shadow-[0_0_18px_rgba(16,185,129,0.5)]">
+                  <ShieldCheck className="h-5 w-5" />
                 </span>
-              ) : (
-                <span className="block text-[11px] text-arena-muted">
-                  Backend verification complete
-                </span>
-              )}
-            </span>
+              </div>
+
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-soc-emerald">
+                  <Sparkles className="h-3 w-3" />
+                  Verification Confirmed
+                </p>
+                <p className="mt-0.5 font-semibold tracking-tight text-white">
+                  {toast.message}
+                </p>
+                <p className="mt-0.5 font-mono text-[11px] text-soc-emerald/90">
+                  {toast.points !== undefined && toast.points > 0
+                    ? `+${formatNumber(toast.points)} PTS awarded by SOC Arena`
+                    : toast.points !== undefined && toast.points < 0
+                      ? `${formatNumber(toast.points)} PTS (late-attempt penalty applied)`
+                      : "Objective completed & logged"}
+                </p>
+              </div>
+            </div>
           </div>
         ) : null}
       </div>

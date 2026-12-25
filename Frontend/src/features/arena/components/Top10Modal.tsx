@@ -1,15 +1,43 @@
 import { useEffect, type MouseEvent } from "react";
-import { Trophy, X } from "lucide-react";
+import { Award, Medal, Trophy, X } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 import type { LeaderboardEntry } from "@/types/api";
 
-function rankLabel(rank: number): string {
-  if (rank === 1) return "🥇 #01";
-  if (rank === 2) return "🥈 #02";
-  if (rank === 3) return "🥉 #03";
-  return `#${String(rank).padStart(2, "0")}`;
+function RankBadge({ rank }: { rank: number }) {
+  const formatted = `#${String(rank).padStart(2, "0")}`;
+
+  if (rank === 1) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-soc-amber/50 bg-soc-amber/15 px-2.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-soc-amber shadow-[0_0_12px_-4px_rgba(245,158,11,0.75)]">
+        <Trophy className="h-3 w-3" />
+        {formatted}
+      </span>
+    );
+  }
+  if (rank === 2) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-slate-300/40 bg-slate-300/10 px-2.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-slate-200">
+        <Medal className="h-3 w-3" />
+        {formatted}
+      </span>
+    );
+  }
+  if (rank === 3) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-orange-400/45 bg-orange-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-orange-300">
+        <Award className="h-3 w-3" />
+        {formatted}
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex rounded-full border border-soc-border bg-soc-bg/70 px-2.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-soc-dim">
+      {formatted}
+    </span>
+  );
 }
 
 export function Top10Modal({
@@ -51,47 +79,56 @@ export function Top10Modal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-4 backdrop-blur-md"
       onClick={handleBackdrop}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Arena top 10 standings"
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-soc-border bg-soc-panel shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/15 bg-[#050b16]/95 shadow-[0_24px_80px_rgba(0,0,0,0.9)] backdrop-blur-xl"
       >
-        <div className="flex items-center justify-between border-b border-soc-border bg-soc-bg/70 px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-soc-amber" />
-            <h2 className="font-mono text-sm font-bold uppercase tracking-[0.12em] text-white">
-              Arena top 10 standings
-            </h2>
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-soc-border bg-soc-bg/60 px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-8 w-8 place-items-center rounded-xl border border-soc-amber/35 bg-soc-amber/10 text-soc-amber shadow-[0_0_16px_-6px_rgba(245,158,11,0.75)]">
+              <Trophy className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-white">
+                Arena top 10 standings
+              </h2>
+              <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-soc-dim">
+                Live tactical leaderboard
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg text-soc-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-cyan/40"
+            className="grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-soc-bg/70 text-soc-muted transition-colors hover:border-soc-cyan/40 hover:bg-soc-cyan/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-cyan/40"
             aria-label="Close standings"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        {/* Standings Table */}
         <div className="max-h-[65vh] overflow-y-auto p-4">
           {top10.length === 0 ? (
-            <p className="py-8 text-center font-mono text-xs text-soc-dim">
+            <p className="py-10 text-center font-mono text-xs uppercase tracking-[0.12em] text-soc-dim">
               No ranked participants yet.
             </p>
           ) : (
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="border-b border-soc-border text-[10px] uppercase tracking-[0.14em] text-soc-dim">
+            <table className="w-full border-separate border-spacing-y-1 text-left font-mono text-xs">
+              <thead className="text-[9px] uppercase tracking-[0.14em] text-soc-dim">
                 <tr>
-                  <th className="pb-2 pl-2 font-medium">Rank</th>
-                  <th className="pb-2 font-medium">Analyst / Team</th>
-                  <th className="pb-2 pr-2 text-right font-medium">Score</th>
+                  <th className="pb-1.5 pl-3 font-semibold">Rank</th>
+                  <th className="pb-1.5 font-semibold">Analyst / Team</th>
+                  <th className="pb-1.5 pr-3 text-right font-semibold">Score</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-soc-border/60">
+              <tbody>
                 {top10.map((entry) => {
                   const isCurrent =
                     entry.participantId === participantId ||
@@ -100,18 +137,22 @@ export function Top10Modal({
                     <tr
                       key={entry.participantId}
                       className={cn(
-                        "text-soc-muted",
-                        isCurrent && "bg-soc-cyan/10 font-semibold text-soc-cyan",
+                        "transition-colors",
+                        isCurrent
+                          ? "bg-soc-cyan/[0.12] text-soc-cyan"
+                          : "bg-soc-bg/45 text-soc-muted hover:bg-white/[0.04]",
                       )}
                     >
-                      <td className="whitespace-nowrap py-2.5 pl-2">
-                        {rankLabel(entry.rank)}
+                      <td className="whitespace-nowrap rounded-l-xl py-2.5 pl-3">
+                        <RankBadge rank={entry.rank} />
                       </td>
                       <td className="max-w-[16rem] py-2.5">
-                        <span className="block truncate text-soc-text">
-                          {entry.displayName || entry.participantId}
+                        <span className="flex items-center gap-1.5 truncate text-soc-text">
+                          <span className="truncate font-semibold">
+                            {entry.displayName || entry.participantId}
+                          </span>
                           {isCurrent ? (
-                            <span className="ml-1.5 rounded border border-soc-cyan/40 bg-soc-cyan/15 px-1.5 py-0.5 text-[9px] text-soc-cyan">
+                            <span className="shrink-0 rounded-full border border-soc-cyan/45 bg-soc-cyan/15 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.1em] text-soc-cyan">
                               YOU
                             </span>
                           ) : null}
@@ -120,8 +161,10 @@ export function Top10Modal({
                           {entry.participantId}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap py-2.5 pr-2 text-right font-semibold text-soc-emerald">
-                        {formatNumber(entry.score)} PTS
+                      <td className="whitespace-nowrap rounded-r-xl py-2.5 pr-3 text-right">
+                        <span className="inline-flex rounded-full border border-soc-emerald/30 bg-soc-emerald/10 px-2.5 py-0.5 text-[10px] font-bold tabular-nums text-soc-emerald">
+                          {formatNumber(entry.score)} PTS
+                        </span>
                       </td>
                     </tr>
                   );
@@ -132,19 +175,21 @@ export function Top10Modal({
                     <tr>
                       <td
                         colSpan={3}
-                        className="py-2 text-center text-[10px] uppercase tracking-[0.18em] text-soc-dim"
+                        className="py-2 text-center text-[9px] uppercase tracking-[0.18em] text-soc-dim"
                       >
                         ••• outside top 10 •••
                       </td>
                     </tr>
-                    <tr className="border-t border-soc-cyan/40 bg-soc-cyan/10 font-semibold text-soc-cyan">
-                      <td className="whitespace-nowrap py-2.5 pl-2">
-                        #{String(current.rank).padStart(2, "0")}
+                    <tr className="bg-soc-cyan/[0.12] text-soc-cyan">
+                      <td className="whitespace-nowrap rounded-l-xl border-y border-l border-soc-cyan/35 py-2.5 pl-3">
+                        <RankBadge rank={current.rank} />
                       </td>
-                      <td className="max-w-[16rem] py-2.5">
-                        <span className="block truncate text-soc-text">
-                          {current.displayName || current.participantId}
-                          <span className="ml-1.5 rounded border border-soc-cyan/40 bg-soc-cyan/15 px-1.5 py-0.5 text-[9px] text-soc-cyan">
+                      <td className="max-w-[16rem] border-y border-soc-cyan/35 py-2.5">
+                        <span className="flex items-center gap-1.5 truncate text-soc-text">
+                          <span className="truncate font-semibold">
+                            {current.displayName || current.participantId}
+                          </span>
+                          <span className="shrink-0 rounded-full border border-soc-cyan/45 bg-soc-cyan/15 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.1em] text-soc-cyan">
                             YOU
                           </span>
                         </span>
@@ -152,8 +197,10 @@ export function Top10Modal({
                           {current.participantId}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap py-2.5 pr-2 text-right text-soc-emerald">
-                        {formatNumber(current.score)} PTS
+                      <td className="whitespace-nowrap rounded-r-xl border-y border-r border-soc-cyan/35 py-2.5 pr-3 text-right">
+                        <span className="inline-flex rounded-full border border-soc-emerald/35 bg-soc-emerald/15 px-2.5 py-0.5 text-[10px] font-bold tabular-nums text-soc-emerald">
+                          {formatNumber(current.score)} PTS
+                        </span>
                       </td>
                     </tr>
                   </>
@@ -163,11 +210,12 @@ export function Top10Modal({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-soc-border bg-soc-bg/70 px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-soc-dim">
-          <span>Only top 10 ranks displayed</span>
-          <span className="text-soc-cyan">
+        {/* Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-soc-border bg-soc-bg/65 px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-soc-dim">
+          <span>Top 10 ranks displayed</span>
+          <span className="rounded-full border border-soc-cyan/30 bg-soc-cyan/10 px-2.5 py-0.5 font-bold tabular-nums text-soc-cyan">
             {current
-              ? `Your rank: #${String(current.rank).padStart(2, "0")} (${formatNumber(current.score)} PTS)`
+              ? `Your rank: #${String(current.rank).padStart(2, "0")} · ${formatNumber(current.score)} PTS`
               : "Your rank: unranked"}
           </span>
         </div>

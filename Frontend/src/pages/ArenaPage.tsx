@@ -12,6 +12,8 @@ import { PhaseStorylinePanel } from "@/features/arena/components/PhaseStorylineP
 import { SiemLogsPanel } from "@/features/arena/components/SiemLogsPanel";
 import { Top10Modal } from "@/features/arena/components/Top10Modal";
 import { UrgencyPulseOverlay } from "@/features/arena/components/UrgencyPulseOverlay";
+import { RankChangeToast } from "@/features/arena/components/RankChangeToast";
+
 import { useActivePhaseView } from "@/features/arena/hooks/useActivePhaseView";
 
 type RevokeStatus = "BLOCKED" | "TERMINATED" | null;
@@ -82,18 +84,27 @@ export function ArenaPage() {
         onOpenTop10={() => setTop10Open(true)}
       />
 
-      <main className="grid min-h-0 flex-1 grid-rows-2 gap-2 p-2">
-        <div className="grid min-h-0 grid-cols-2 gap-2">
+      <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-12">
+        {/* Left Column (42%): Phase Intelligence + Investigation Questions */}
+        <div className="grid min-h-0 grid-rows-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-3 lg:col-span-5">
           <PhaseStorylinePanel phase={phase} />
           <ArenaQuestionsPanel />
         </div>
-        <SiemLogsPanel />
+
+        {/* Right Column (58%): Full-Height Live SIEM Telemetry */}
+        <div className="flex min-h-0 flex-col lg:col-span-7">
+          <SiemLogsPanel />
+        </div>
       </main>
+
 
       <UrgencyPulseOverlay
         remainingSeconds={phase.remainingSeconds}
         active={phaseRunning}
       />
+
+      <RankChangeToast rank={rank} resetKey={participantId} />
+
 
       <Top10Modal
         open={top10Open}
