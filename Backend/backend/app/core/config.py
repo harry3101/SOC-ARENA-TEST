@@ -126,6 +126,27 @@ SCHEMAS_DIR = (
 )
 ATTACKER_SCENARIOS_DIR = ROOT_DIR / "attacker" / "scenarios"
 
+# v2.7 simulator / evaluator canonical read-only paths for SOC-IDS-001.
+# Source logs are never modified by the simulator or stream endpoints.
+_DEFAULT_IDS_PHASES_DIR = (
+    ROOT_DIR / "scenarios" / "SOC-IDS-001" / "sources" / "pratiksha" / "phases"
+)
+_DEFAULT_IDS_EVIDENCE_ROOT = (
+    ROOT_DIR / "scenarios" / "SOC-IDS-001" / "sources" / "pratiksha" / "evidence"
+)
+SOC_ARENA_PHASES_DIR = Path(
+    (os.environ.get("SOC_ARENA_PHASES_DIR") or "").strip()
+    or _DEFAULT_IDS_PHASES_DIR
+).expanduser().resolve()
+SOC_ARENA_LOGS = Path(
+    (os.environ.get("SOC_ARENA_LOGS") or "").strip()
+    or SOC_ARENA_PHASES_DIR
+).expanduser().resolve()
+SOC_ARENA_EVIDENCE_ROOT = Path(
+    (os.environ.get("SOC_ARENA_EVIDENCE_ROOT") or "").strip()
+    or _DEFAULT_IDS_EVIDENCE_ROOT
+).expanduser().resolve()
+
 DEFAULT_SCENARIO_ID = (
     os.environ.get("SOC_DEFAULT_SCENARIO_ID") or "SOC-IDS-001"
 ).strip() or "SOC-IDS-001"

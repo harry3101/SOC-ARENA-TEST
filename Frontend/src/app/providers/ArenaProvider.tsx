@@ -31,6 +31,10 @@ import { getHints, getQuestions, submitAnswer as submitAnswerRequest } from "@/f
 import { getScenario } from "@/features/dashboard/services/scenarioService";
 import { getLeaderboard } from "@/features/leaderboard/services/leaderboardService";
 import {
+  clearPhaseSubphaseCursors,
+  useSubphaseStream,
+} from "@/features/arena/hooks/useSubphaseStream";
+import {
   getSimulation,
   startSimulation as startSimulationRequest,
   stopSimulation as stopSimulationRequest,
@@ -372,6 +376,17 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     void ensureEvents(true);
   }, [activeOpsPhase, ensureEvents]);
 
+  // v2.7 ordered subphase SSE stream (/api/stream/{phase_id}/{subphase_id})
+  // with Last-Event-ID / last_event_id reconnect & deduplication via liveEventIdsRef.
+  const activeOpsPhaseStatus =
+    opsState.phases[activeOpsPhase]?.status ?? "IDLE";
+  useSubphaseStream({
+    enabled: Boolean(participantId && getAccessToken()),
+    phaseNumber: activeOpsPhase,
+    phaseStatus: activeOpsPhaseStatus,
+    onEvent: appendLiveEvent,
+  });
+
   const loadHints = useCallback(
     async (questionId: string, force = false) => {
       const cached = hintsCacheRef.current.get(questionId);
@@ -557,6 +572,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
         applySimulation(parsed);
         markOnline();
         if (runChanged && parsed.status === "running") {
+          clearPhaseSubphaseCursors(activeOpsPhase);
           liveEventIdsRef.current = new Set();
           setEvents([]);
           setEventsTotal(0);
@@ -592,6 +608,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       source.close();
     };
   }, [
+    activeOpsPhase,
     appendLiveEvent,
     applySimulation,
     ensureEvents,
