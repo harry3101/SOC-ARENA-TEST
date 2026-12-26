@@ -13,7 +13,7 @@
   ],
   "P01-Q004": [
     "Compare the UTC timestamps of the Bengaluru (AS9498) and Frankfurt (AS205100) logins for a.sharma.",
-    "Check delta_seconds (09:16:45Z minus 09:14:02Z)."
+    "Subtract the Bengaluru sign-in timestamp from the Frankfurt sign-in timestamp (also recorded as delta_seconds in the event)."
   ],
   "P01-Q005": [
     "Inspect the Frankfurt, DE authentication event from 185.220.101.8.",

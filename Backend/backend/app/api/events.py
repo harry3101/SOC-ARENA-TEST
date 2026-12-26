@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.core.config import DEFAULT_SCENARIO_ID
 from app.models.schemas import EventPage, EventRecord
-from app.services.event_service import get_event, list_events
+from app.services.event_service import get_event, list_aligned_events, list_events
 
 router = APIRouter(tags=["events"])
 
@@ -15,6 +15,18 @@ def events(
 ) -> dict:
     try:
         return list_events(scenario_id, limit, offset)
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.get("/events/aligned")
+@router.get("/logs/aligned")
+def aligned_events(
+    scenario_id: str = Query(DEFAULT_SCENARIO_ID),
+    phase_id: str | None = Query(None),
+) -> dict:
+    try:
+        return list_aligned_events(scenario_id, phase_id)
     except KeyError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
 

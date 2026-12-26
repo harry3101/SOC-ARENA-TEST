@@ -1,5 +1,5 @@
 """
-SOC Arena — Automated Evaluator (v2.3 — Raw Nested Log & Quote-Agnostic Ready)
+SOC Arena — Automated Evaluator (v2.6 — Canonical Source, Dedup & Zero-Disk Self-Test)
 ==============================================================================
 Fixes both real-log QA issues while remaining 100% backward compatible:
   1. Built-in Event Normalizer (`normalize_event` + `load_events`):
@@ -115,19 +115,105 @@ def normalize_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [normalize_event(ev) for ev in events if isinstance(ev, dict)]
 
 
+def deduplicate_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """
+    Deduplicates events by event_id/id/log_id while preserving order.
+    Prevents double-counting when directories contain both canonical subphase
+    files and consolidated phase files.
+    """
+    deduped: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        eid = ev.get("event_id") or ev.get("id") or ev.get("log_id")
+        if eid is not None:
+            eid_str = str(eid)
+            if eid_str in seen_ids:
+                continue
+            seen_ids.add(eid_str)
+        deduped.append(ev)
+    return deduped
+
+
+def _is_skipped_path(path: Path) -> bool:
+    parts_lower = {p.lower() for p in path.parts}
+    if "legacy_baseline" in parts_lower or "__pycache__" in parts_lower:
+        return True
+    name_lower = path.name.lower()
+    return any(
+        skip in name_lower
+        for skip in (
+            "question",
+            "hint",
+            "selector",
+            "answer",
+            "manifest",
+            "report",
+            "schema",
+            "config",
+            "manual",
+            "integration",
+            "investigation",
+            "scenario.json",
+        )
+    )
+
+
+def _find_canonical_subphase_files(root: Path) -> list[Path]:
+    """
+    Finds canonical PHASE-01..PHASE-05 subphase JSON files directly under `root`
+    (or `root/phases`) so consolidated phase files in the same folder are not double-loaded.
+    """
+    search_bases = [root]
+    if (root / "phases").is_dir():
+        search_bases.insert(0, root / "phases")
+
+    for base in search_bases:
+        phase_dirs = sorted(
+            d for d in base.iterdir()
+            if d.is_dir() and re.fullmatch(r"PHASE[-_]?0?[1-5]", d.name, flags=re.IGNORECASE)
+        )
+        if phase_dirs:
+            files: list[Path] = []
+            for pdir in phase_dirs:
+                for jf in sorted(pdir.glob("*.json")):
+                    if not _is_skipped_path(jf):
+                        files.append(jf)
+            if files:
+                return files
+    return []
+
+
 def load_events(logs_path: Path) -> list[dict[str, Any]]:
     """
-    Loads and normalizes events from:
+    Loads, normalizes, and deduplicates events from:
       - Unified scenario JSON: {"phases": [{"phase_id": ..., "events": [...]}]}
       - Single-phase JSON: {"events": [...]} or {"logs": [...]}
       - Flat JSON array: [{...}, ...]
       - JSONL file (.jsonl)
-      - Directory containing phase/subphase JSON or JSONL files
+      - Directory: prefers canonical PHASE-01..PHASE-05 subphase folders over
+        consolidated phase files (ignoring legacy_baseline/) and deduplicates by event_id.
     """
     if logs_path.is_dir():
-        collected: list[dict[str, Any]] = []
+        canonical_subphases = _find_canonical_subphase_files(logs_path)
+        if canonical_subphases:
+            collected: list[dict[str, Any]] = []
+            for f in canonical_subphases:
+                try:
+                    collected.extend(load_events(f))
+                except ValueError:
+                    continue
+            return deduplicate_events(collected)
+
+        for unified_name in ("SOC-IDS-001.json", "SOC-IDS-001-v2.json"):
+            candidate = logs_path / unified_name
+            if candidate.is_file():
+                return deduplicate_events(load_events(candidate))
+
+        collected = []
         for f in sorted(logs_path.rglob("*.json")):
-            if any(skip in f.name.lower() for skip in ("question", "hint", "selector", "answer", "manifest", "report", "schema")):
+            if _is_skipped_path(f):
                 continue
             try:
                 collected.extend(load_events(f))
@@ -135,17 +221,19 @@ def load_events(logs_path: Path) -> list[dict[str, Any]]:
                 continue
         if not collected:
             for f in sorted(logs_path.rglob("*.jsonl")):
+                if _is_skipped_path(f):
+                    continue
                 collected.extend(load_events(f))
-        return collected
+        return deduplicate_events(collected)
 
     text = logs_path.read_text(encoding="utf-8-sig").strip()
     if logs_path.suffix.lower() == ".jsonl":
         raw_list = [json.loads(line) for line in text.splitlines() if line.strip()]
-        return normalize_events(raw_list)
+        return deduplicate_events(normalize_events(raw_list))
 
     parsed = json.loads(text)
     if isinstance(parsed, list):
-        return normalize_events(parsed)
+        return deduplicate_events(normalize_events(parsed))
 
     if isinstance(parsed, dict):
         if isinstance(parsed.get("phases"), list):
@@ -158,13 +246,17 @@ def load_events(logs_path: Path) -> list[dict[str, Any]]:
                 for ev in ph_events:
                     if isinstance(ev, dict):
                         out.append(normalize_event(ev, default_phase_id=pid))
-            return out
+            return deduplicate_events(out)
         if isinstance(parsed.get("events"), list):
             pid = parsed.get("phase_id")
-            return [normalize_event(ev, default_phase_id=pid) for ev in parsed["events"] if isinstance(ev, dict)]
+            return deduplicate_events(
+                [normalize_event(ev, default_phase_id=pid) for ev in parsed["events"] if isinstance(ev, dict)]
+            )
         if isinstance(parsed.get("logs"), list):
             pid = parsed.get("phase_id")
-            return [normalize_event(ev, default_phase_id=pid) for ev in parsed["logs"] if isinstance(ev, dict)]
+            return deduplicate_events(
+                [normalize_event(ev, default_phase_id=pid) for ev in parsed["logs"] if isinstance(ev, dict)]
+            )
 
     raise ValueError(f"Unrecognized log JSON structure in {logs_path}")
 
@@ -264,19 +356,18 @@ class QuestionEvaluator:
 
     @classmethod
     def _match_single_event(cls, events: list[dict[str, Any]], selector: dict[str, Any]) -> dict[str, Any]:
-        norm_events = [
-            ev if (not isinstance(ev.get("data"), dict) or all(k in ev for k in ev["data"]))
-            else normalize_event(ev)
-            for ev in events
-        ]
-        # Ensure host/hostname aliases exist even on flat dicts
+        deduped = deduplicate_events(events)
         hits = []
-        for ev in norm_events:
-            ev_checked = ev if ("host" in ev and "hostname" in ev) else normalize_event(ev)
+        for ev in deduped:
+            needs_norm = (
+                (isinstance(ev.get("data"), dict) and not all(k in ev for k in ev["data"]))
+                or ("host" not in ev or "hostname" not in ev)
+            )
+            ev_checked = normalize_event(ev) if needs_norm else ev
             if all(cls._field_equals(ev_checked.get(k), v) for k, v in selector.items()):
                 hits.append(ev_checked)
         if len(hits) != 1:
-            raise ValueError(f"Selector {selector} matched {len(hits)} events (expected exactly 1).")
+            raise ValueError(f"Selector {selector} matched {len(hits)} unique events (expected exactly 1).")
         return hits[0]
 
     def _load_artifact_text(self, artifact_path: str) -> str:
@@ -676,13 +767,91 @@ iv_hex = 543818ae72d6458c566f01db00c871bf
     assert qe.grade_submission("P03-Q002", "/evidence/backup_helper.conf", events=raw_nested_events, resolved_cache=cache)["correct"] is True
     assert qe.grade_submission("P04-Q001", "/evidence/sync_decoder.py", events=raw_nested_events, resolved_cache=cache)["correct"] is True
 
+    # Zero-disk-write regression test (no temp dirs -> safe under WinError 5 / read-only sandboxes):
+    class _VirtualPath:
+        def __init__(self, tree: dict[str, str], rel: str = "") -> None:
+            self._tree = tree
+            self._rel = rel.strip("/")
+
+        @property
+        def name(self) -> str:
+            return self._rel.rsplit("/", 1)[-1] if self._rel else "phases"
+
+        @property
+        def suffix(self) -> str:
+            n = self.name
+            return ("." + n.rsplit(".", 1)[1]) if "." in n else ""
+
+        @property
+        def parts(self) -> tuple[str, ...]:
+            return tuple(p for p in self._rel.split("/") if p)
+
+        def __truediv__(self, other: str) -> "_VirtualPath":
+            joined = f"{self._rel}/{other}".strip("/") if self._rel else other.strip("/")
+            return _VirtualPath(self._tree, joined)
+
+        def is_file(self) -> bool:
+            return self._rel in self._tree
+
+        def is_dir(self) -> bool:
+            if self._rel == "":
+                return True
+            prefix = self._rel + "/"
+            return any(k.startswith(prefix) for k in self._tree)
+
+        def exists(self) -> bool:
+            return self.is_file() or self.is_dir()
+
+        def read_text(self, encoding: str = "utf-8") -> str:
+            return self._tree[self._rel]
+
+        def iterdir(self) -> list["_VirtualPath"]:
+            prefix = (self._rel + "/") if self._rel else ""
+            children: set[str] = set()
+            for k in self._tree:
+                if k.startswith(prefix):
+                    rest = k[len(prefix):]
+                    if rest:
+                        children.add(rest.split("/", 1)[0])
+            return [_VirtualPath(self._tree, f"{prefix}{c}") for c in sorted(children)]
+
+        def glob(self, pattern: str) -> list["_VirtualPath"]:
+            import fnmatch
+            return [ch for ch in self.iterdir() if ch.is_file() and fnmatch.fnmatch(ch.name, pattern)]
+
+        def rglob(self, pattern: str) -> list["_VirtualPath"]:
+            import fnmatch
+            prefix = (self._rel + "/") if self._rel else ""
+            out = []
+            for k in sorted(self._tree):
+                if k.startswith(prefix):
+                    vp = _VirtualPath(self._tree, k)
+                    if fnmatch.fnmatch(vp.name, pattern):
+                        out.append(vp)
+            return out
+
+        def __lt__(self, other: "_VirtualPath") -> bool:
+            return self._rel < other._rel
+
+    vtree: dict[str, str] = {}
+    for pid in ("PHASE-01", "PHASE-02", "PHASE-03", "PHASE-04", "PHASE-05"):
+        p_evts = [e for e in raw_nested_events if e["phase_id"] == pid]
+        payload = json.dumps({"phase_id": pid, "events": p_evts})
+        vtree[f"{pid}/01-SUBPHASE.json"] = payload
+        vtree[f"SOC-IDS-001-{pid}.json"] = payload
+    loaded = load_events(_VirtualPath(vtree))  # type: ignore[arg-type]
+    assert len(loaded) == len(raw_nested_events), f"Expected {len(raw_nested_events)} unique events, got {len(loaded)}"
+    dup_cache: dict[str, str] = {}
+    assert qe.resolve_expected_answer("P01-Q001", raw_nested_events + raw_nested_events, dup_cache) == "WS-014"
+
     print(f"[PASS] All {passed}/40 questions passed on RAW nested unified events with double-quoted $blob=\"...\"!")
+    print("[PASS] Duplicate phases/ directory (subphases + consolidated files) deduplicated cleanly (no 2x matches).")
     print("[PASS] Single-quoted $blob='...', numeric coercion, and leading-slash variants verified.")
     print("ALL 40-QUESTION EVALUATOR SELF-TESTS PASSED.")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="SOC Arena 40-Question Evaluator (v2.3)")
+    parser = argparse.ArgumentParser(description="SOC Arena 40-Question Evaluator (v2.6)")
     parser.add_argument("--logs", type=Path, default=None, help="Path to raw unified SOC-IDS-001.json, flat JSON, JSONL, or phases dir.")
     parser.add_argument("--selectors", type=Path, default=None, help="Path to evidence_selectors.json.")
     parser.add_argument("--answers", type=Path, default=None, help="Path to answers_key.json.")

@@ -2,7 +2,7 @@ from typing import Any
 
 from app.core.config import DEFAULT_SCENARIO_ID
 from app.services.scenario_service import scenario_directory
-from app.services.simulation_service import events_for_api
+from app.services.simulation_service import aligned_events_for_api, events_for_api
 
 
 def list_events(
@@ -17,6 +17,21 @@ def list_events(
         "total": len(events),
         "limit": safe_limit,
         "offset": safe_offset,
+    }
+
+
+def list_aligned_events(
+    scenario_id: str = DEFAULT_SCENARIO_ID,
+    phase_id: str | None = None,
+) -> dict[str, Any]:
+    scenario_directory(scenario_id)
+    events = aligned_events_for_api(scenario_id, phase_id)
+    return {
+        "scenario_id": scenario_id,
+        "phase_id": phase_id,
+        "timeline_aligned": scenario_id == "SOC-IDS-001",
+        "total": len(events),
+        "events": events,
     }
 
 

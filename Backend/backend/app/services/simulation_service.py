@@ -759,6 +759,73 @@ async def _emit_simulation(scenario_id: str, *, force: bool = False) -> None:
         await publish(scenario_id, "attacker", attacker_progress(scenario_id))
 
 
+def _align_ids_phase_events(
+    scenario_id: str,
+    phase_number: int | None,
+    events: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Align SOC-IDS-001 subphase timestamps monotonically using v2.7 guard.
+
+    Preserves `original_timestamp` and exact session-pair deltas (e.g. 163s
+    between EVT-1175 and EVT-1192 in PHASE-01).
+    """
+    if scenario_id != "SOC-IDS-001" or not events:
+        return events
+    try:
+        from evaluator.ai_simulator import PhaseSimulatorGuard
+    except Exception:
+        return events
+
+    guard = PhaseSimulatorGuard()
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    unmatched: list[dict[str, Any]] = []
+    for event in events:
+        pid = str(
+            event.get("phase_id")
+            or (f"PHASE-{phase_number:02d}" if phase_number is not None else "")
+        ).strip().upper()
+        sp = str(_event_subphase_value(event) or "").strip().upper()
+        if pid in guard.phases and sp and any(
+            meta.get("subphase_id") == sp for meta in guard.get_active_subphases(pid)
+        ):
+            grouped.setdefault((pid, sp), []).append(event)
+        else:
+            unmatched.append(dict(event))
+
+    aligned: list[dict[str, Any]] = []
+    for pid, sp_list in guard.subphases.items():
+        for meta in sp_list:
+            sp = str(meta.get("subphase_id") or "")
+            bucket = grouped.get((pid, sp))
+            if not bucket:
+                continue
+            aligned.extend(guard.align_subphase_events_timeline(pid, sp, bucket))
+    aligned.extend(unmatched)
+    return aligned
+
+
+def aligned_events_for_api(
+    scenario_id: str = DEFAULT_SCENARIO_ID,
+    phase_id: str | None = None,
+) -> list[dict[str, Any]]:
+    """Return full monotonically-aligned catalog events (no replay wait)."""
+    ensure_event_data(scenario_id)
+    records = list(state.events.get(scenario_id) or [])
+    phase_number: int | None = None
+    if phase_id:
+        import re
+
+        match = re.search(r"PHASE[-_\s]?0*(\d+)", str(phase_id).strip().upper())
+        if match:
+            phase_number = int(match.group(1))
+        elif str(phase_id).strip().isdigit():
+            phase_number = int(str(phase_id).strip())
+        else:
+            raise KeyError(f"Unknown phase_id: {phase_id}")
+        records = _filter_phase_events(records, phase_number)
+    return _align_ids_phase_events(scenario_id, phase_number, records)
+
+
 def _build_phase_plan(
     scenario_id: str,
     *,
@@ -794,6 +861,7 @@ def _build_phase_plan(
     else:
         source_events = list(base_phase.get("events") or event_records)
 
+    source_events = _align_ids_phase_events(scenario_id, phase_number, source_events)
     banded = _assign_kill_chain_offsets(source_events)
     plan_events: list[dict[str, Any]] = []
     for index, event in enumerate(banded):
@@ -901,7 +969,15 @@ async def _replay(runtime: SimulationRuntime) -> None:
                 event["subphase_id"] = phase_event.get("subphase_id")
             if phase_event.get("subphase_title"):
                 event["subphase_title"] = phase_event.get("subphase_title")
-            event["timestamp"] = iso_now()
+            # Preserve v2.7 aligned scenario timestamp (e.g. exact 163s travel
+            # delta between EVT-1175 and EVT-1192); record emit time separately.
+            if phase_event.get("timestamp"):
+                event["timestamp"] = phase_event["timestamp"]
+            elif not event.get("timestamp"):
+                event["timestamp"] = iso_now()
+            if phase_event.get("original_timestamp"):
+                event["original_timestamp"] = phase_event["original_timestamp"]
+            event["emitted_at"] = iso_now()
             event["sequence"] = index + 1
             state.visible_events[scenario_id].append(event)
             state.event_arrivals[scenario_id].append(iso_now())
