@@ -51,13 +51,14 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
 SCENARIO_ID = "SOC-IDS-001"
 EXECUTION_MODE = "STRICT_SEQUENTIAL_KILL_CHAIN"
 SIMULATOR_VERSION = "2.7-hybrid"
+INDIA_TIMEZONE = timezone(timedelta(hours=5, minutes=30), name="Asia/Kolkata")
 
 PHASE_ORDER = ("PHASE-01", "PHASE-02", "PHASE-03", "PHASE-04", "PHASE-05")
 
@@ -989,6 +990,14 @@ class SOCAISimulator:
     def get_metrics(self) -> dict[str, Any]:
         return dict(self.metrics)
 
+    @staticmethod
+    def stamp_runtime_timestamp(event: dict[str, Any]) -> dict[str, Any]:
+        """Stamp an emitted event with current India time while retaining its source time."""
+        if not event.get("original_timestamp"):
+            event["original_timestamp"] = event.get("timestamp")
+        event["timestamp"] = datetime.now(INDIA_TIMEZONE).isoformat(timespec="milliseconds")
+        return event
+
     def get_attacker_bar_state(self) -> dict[str, Any]:
         return {
             "scenario_id": self.guard.scenario_id,
@@ -1267,6 +1276,7 @@ class SOCAISimulator:
             self.metrics["total_valid_logs"] += len(added)
             if delay_seconds > 0:
                 time.sleep(delay_seconds)
+            self.stamp_runtime_timestamp(ev)
             yield {
                 "attacker_bar": self.get_attacker_bar_state(),
                 "emitted_event": ev,
@@ -2254,6 +2264,28 @@ def run_self_test() -> None:
     for i in range(1, len(all_ts)):
         assert all_ts[i] >= all_ts[i - 1], f"Timestamp went backward at index {i}: {all_ts[i-1]} -> {all_ts[i]}"
     print("[PASS] Monotonic 17-event subphase timeline verified (previous_ip/previous_asn anchor preserves exact 163s EVT-1175->EVT-1192 delta despite intermediate same-session event).")
+
+    runtime_event = {"event_id": "RUNTIME-CLOCK-001", "timestamp": "2026-11-20T09:00:00Z"}
+    runtime_before = datetime.now(INDIA_TIMEZONE)
+    SOCAISimulator.stamp_runtime_timestamp(runtime_event)
+    runtime_after = datetime.now(INDIA_TIMEZONE)
+    runtime_ts = datetime.fromisoformat(runtime_event["timestamp"])
+    assert runtime_event["original_timestamp"] == "2026-11-20T09:00:00Z"
+    assert runtime_ts.utcoffset() == timedelta(hours=5, minutes=30)
+    assert runtime_before - timedelta(milliseconds=1) <= runtime_ts <= runtime_after
+    runtime_stream_sim = SOCAISimulator()
+    stream_before = datetime.now(INDIA_TIMEZONE)
+    runtime_frame = next(runtime_stream_sim.stream_subphase(
+        "PHASE-01", "INITIAL_ACCESS", raw_events_override=[p1_ia_17[0]]
+    ))
+    stream_after = datetime.now(INDIA_TIMEZONE)
+    emitted = runtime_frame["emitted_event"]
+    emitted_ts = datetime.fromisoformat(emitted["timestamp"])
+    assert emitted["original_timestamp"] == p1_ia_17[0]["timestamp"]
+    assert emitted_ts.utcoffset() == timedelta(hours=5, minutes=30)
+    assert stream_before - timedelta(milliseconds=1) <= emitted_ts <= stream_after
+    assert runtime_stream_sim.get_visible_logs()[0]["timestamp"] == emitted["timestamp"]
+    print("[PASS] Streamed events use current Asia/Kolkata time and preserve original_timestamp.")
 
     # 9. Automatic real-file timeline regression check whenever SOC_ARENA_PHASES_DIR or local phases/ is present
     real_phases_candidates = [

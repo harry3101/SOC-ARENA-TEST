@@ -969,15 +969,20 @@ async def _replay(runtime: SimulationRuntime) -> None:
                 event["subphase_id"] = phase_event.get("subphase_id")
             if phase_event.get("subphase_title"):
                 event["subphase_title"] = phase_event.get("subphase_title")
-            # Preserve v2.7 aligned scenario timestamp (e.g. exact 163s travel
-            # delta between EVT-1175 and EVT-1192); record emit time separately.
-            if phase_event.get("timestamp"):
-                event["timestamp"] = phase_event["timestamp"]
-            elif not event.get("timestamp"):
-                event["timestamp"] = iso_now()
+            # Stamp emitted event with current Asia/Kolkata runtime clock while
+            # retaining its scenario/aligned timestamp in original_timestamp.
             if phase_event.get("original_timestamp"):
                 event["original_timestamp"] = phase_event["original_timestamp"]
-            event["emitted_at"] = iso_now()
+            elif phase_event.get("timestamp") and not event.get("original_timestamp"):
+                event["original_timestamp"] = phase_event["timestamp"]
+            try:
+                from evaluator.ai_simulator import SOCAISimulator
+
+                SOCAISimulator.stamp_runtime_timestamp(event)
+            except Exception:
+                if not event.get("original_timestamp"):
+                    event["original_timestamp"] = event.get("timestamp")
+                event["timestamp"] = iso_now()
             event["sequence"] = index + 1
             state.visible_events[scenario_id].append(event)
             state.event_arrivals[scenario_id].append(iso_now())

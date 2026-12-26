@@ -196,11 +196,11 @@ export function SiemLogsPanel() {
   const ordered = useMemo(
     () =>
       [...phaseScoped].sort((left, right) => {
+        const seq = (left.sequence ?? 0) - (right.sequence ?? 0);
+        if (seq !== 0) return seq;
         const leftTs = left.timestamp ? Date.parse(left.timestamp) : 0;
         const rightTs = right.timestamp ? Date.parse(right.timestamp) : 0;
         if (leftTs !== rightTs) return leftTs - rightTs;
-        const seq = (left.sequence ?? 0) - (right.sequence ?? 0);
-        if (seq !== 0) return seq;
         return left.id.localeCompare(right.id);
       }),
     [phaseScoped],

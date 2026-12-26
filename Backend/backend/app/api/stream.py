@@ -13,6 +13,7 @@ from app.services.subphase_stream_service import (
     prepare_subphase_stream,
 )
 from app.stream import event_stream
+from evaluator.ai_simulator import SOCAISimulator
 
 router = APIRouter(tags=["stream"])
 
@@ -95,15 +96,16 @@ async def stream_subphase(
                 await asyncio.sleep(0.5)
             if delay > 0:
                 await asyncio.sleep(delay)
+            emitted = SOCAISimulator.stamp_runtime_timestamp(dict(ev))
             emitted_count += 1
-            eid = str(ev.get("event_id") or ev.get("id") or "")
+            eid = str(emitted.get("event_id") or emitted.get("id") or "")
             yield format_sse(
                 {
                     "phase_id": norm_phase,
                     "subphase_id": norm_subphase,
-                    "emitted_event": ev,
+                    "emitted_event": emitted,
                     "resumed": plan["resumed"],
-                    "sequence": ev.get("sequence"),
+                    "sequence": emitted.get("sequence"),
                     "total_subphase_events": plan["total_subphase_events"],
                 },
                 event="log",
