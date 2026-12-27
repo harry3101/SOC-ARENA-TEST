@@ -1,5 +1,5 @@
 import { useEffect, type MouseEvent } from "react";
-import { Award, Medal, Trophy, X } from "lucide-react";
+import { Award, Medal, Trophy, Users, X } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
@@ -44,11 +44,15 @@ export function Top10Modal({
   open,
   onClose,
   entries,
+  currentEntry,
+  totalCount,
   participantId,
 }: {
   open: boolean;
   onClose: () => void;
   entries: LeaderboardEntry[];
+  currentEntry: LeaderboardEntry | null;
+  totalCount: number;
   participantId: string;
 }) {
   useEffect(() => {
@@ -62,16 +66,13 @@ export function Top10Modal({
 
   if (!open) return null;
 
-  const ranked = [...entries]
-    .filter((entry) => (entry.status ?? "").toLowerCase() !== "terminated")
-    .sort((left, right) => left.rank - right.rank);
-  const top10 = ranked.slice(0, 10);
-  const currentIndex = ranked.findIndex(
+  const top10 = entries.slice(0, 10);
+  const normalizedSelf = participantId.trim().toLowerCase();
+  const isCurrentInTop10 = top10.some(
     (entry) =>
-      entry.participantId === participantId || entry.isCurrentParticipant,
+      entry.isCurrentParticipant ||
+      entry.participantId.trim().toLowerCase() === normalizedSelf,
   );
-  const current = currentIndex >= 0 ? ranked[currentIndex] : null;
-  const currentOutsideTop10 = currentIndex >= 10;
 
   function handleBackdrop(event: MouseEvent<HTMLDivElement>) {
     if (event.target === event.currentTarget) onClose();
@@ -85,21 +86,21 @@ export function Top10Modal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Arena top 10 standings"
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/15 bg-[#050b16]/95 shadow-[0_24px_80px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+        aria-label="Arena leaderboard standings"
+        className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#050b16]/95 shadow-[0_24px_80px_rgba(0,0,0,0.9)] backdrop-blur-xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-soc-border bg-soc-bg/60 px-5 py-3.5">
+        <div className="flex shrink-0 items-center justify-between border-b border-soc-border bg-soc-bg/60 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
             <span className="grid h-8 w-8 place-items-center rounded-xl border border-soc-amber/35 bg-soc-amber/10 text-soc-amber shadow-[0_0_16px_-6px_rgba(245,158,11,0.75)]">
               <Trophy className="h-4 w-4" />
             </span>
             <div>
               <h2 className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-white">
-                Arena top 10 standings
+                Arena leaderboard
               </h2>
               <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-soc-dim">
-                Live tactical leaderboard
+                Live tactical standings
               </p>
             </div>
           </div>
@@ -113,26 +114,64 @@ export function Top10Modal({
           </button>
         </div>
 
-        {/* Standings Table */}
-        <div className="max-h-[65vh] overflow-y-auto p-4">
+        {/* Top Summary Strip: Participants count + Signed-in real rank */}
+        <div className="grid shrink-0 grid-cols-2 gap-2.5 border-b border-soc-border-soft bg-soc-bg/45 px-5 py-3">
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-soc-panel/80 px-3.5 py-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-soc-cyan/30 bg-soc-cyan/10 text-soc-cyan">
+              <Users className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-soc-dim">
+                Participants
+              </p>
+              <p className="font-mono text-lg font-bold tabular-nums leading-tight text-white">
+                {formatNumber(totalCount)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl border border-soc-emerald/25 bg-soc-panel/80 px-3.5 py-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-soc-amber/35 bg-soc-amber/10 text-soc-amber">
+              <Trophy className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-soc-dim">
+                Your Rank
+              </p>
+              <p className="truncate font-mono text-lg font-bold tabular-nums leading-tight text-soc-cyan">
+                {currentEntry
+                  ? `#${String(currentEntry.rank).padStart(2, "0")}`
+                  : "—"}
+                <span className="ml-2 text-[11px] font-semibold text-soc-emerald">
+                  {currentEntry
+                    ? `${formatNumber(currentEntry.score)} PTS`
+                    : "Unranked"}
+                </span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Top 10 Standings List (only top 10 names/ranks shown) */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 pt-2">
           {top10.length === 0 ? (
             <p className="py-10 text-center font-mono text-xs uppercase tracking-[0.12em] text-soc-dim">
               No ranked participants yet.
             </p>
           ) : (
             <table className="w-full border-separate border-spacing-y-1 text-left font-mono text-xs">
-              <thead className="text-[9px] uppercase tracking-[0.14em] text-soc-dim">
+              <thead className="sticky top-0 z-10 bg-[#050b16] text-[9px] uppercase tracking-[0.14em] text-soc-dim">
                 <tr>
-                  <th className="pb-1.5 pl-3 font-semibold">Rank</th>
-                  <th className="pb-1.5 font-semibold">Analyst / Team</th>
-                  <th className="pb-1.5 pr-3 text-right font-semibold">Score</th>
+                  <th className="py-2 pl-3 font-semibold">Rank</th>
+                  <th className="py-2 font-semibold">Analyst / Team</th>
+                  <th className="py-2 pr-3 text-right font-semibold">Score</th>
                 </tr>
               </thead>
               <tbody>
                 {top10.map((entry) => {
                   const isCurrent =
-                    entry.participantId === participantId ||
-                    entry.isCurrentParticipant;
+                    entry.isCurrentParticipant ||
+                    entry.participantId.trim().toLowerCase() === normalizedSelf;
                   return (
                     <tr
                       key={entry.participantId}
@@ -143,10 +182,20 @@ export function Top10Modal({
                           : "bg-soc-bg/45 text-soc-muted hover:bg-white/[0.04]",
                       )}
                     >
-                      <td className="whitespace-nowrap rounded-l-xl py-2.5 pl-3">
+                      <td
+                        className={cn(
+                          "whitespace-nowrap rounded-l-xl py-2.5 pl-3",
+                          isCurrent && "border-y border-l border-soc-cyan/35",
+                        )}
+                      >
                         <RankBadge rank={entry.rank} />
                       </td>
-                      <td className="max-w-[16rem] py-2.5">
+                      <td
+                        className={cn(
+                          "max-w-[16rem] py-2.5",
+                          isCurrent && "border-y border-soc-cyan/35",
+                        )}
+                      >
                         <span className="flex items-center gap-1.5 truncate text-soc-text">
                           <span className="truncate font-semibold">
                             {entry.displayName || entry.participantId}
@@ -161,7 +210,12 @@ export function Top10Modal({
                           {entry.participantId}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap rounded-r-xl py-2.5 pr-3 text-right">
+                      <td
+                        className={cn(
+                          "whitespace-nowrap rounded-r-xl py-2.5 pr-3 text-right",
+                          isCurrent && "border-y border-r border-soc-cyan/35",
+                        )}
+                      >
                         <span className="inline-flex rounded-full border border-soc-emerald/30 bg-soc-emerald/10 px-2.5 py-0.5 text-[10px] font-bold tabular-nums text-soc-emerald">
                           {formatNumber(entry.score)} PTS
                         </span>
@@ -169,54 +223,22 @@ export function Top10Modal({
                     </tr>
                   );
                 })}
-
-                {current && currentOutsideTop10 ? (
-                  <>
-                    <tr>
-                      <td
-                        colSpan={3}
-                        className="py-2 text-center text-[9px] uppercase tracking-[0.18em] text-soc-dim"
-                      >
-                        ••• outside top 10 •••
-                      </td>
-                    </tr>
-                    <tr className="bg-soc-cyan/[0.12] text-soc-cyan">
-                      <td className="whitespace-nowrap rounded-l-xl border-y border-l border-soc-cyan/35 py-2.5 pl-3">
-                        <RankBadge rank={current.rank} />
-                      </td>
-                      <td className="max-w-[16rem] border-y border-soc-cyan/35 py-2.5">
-                        <span className="flex items-center gap-1.5 truncate text-soc-text">
-                          <span className="truncate font-semibold">
-                            {current.displayName || current.participantId}
-                          </span>
-                          <span className="shrink-0 rounded-full border border-soc-cyan/45 bg-soc-cyan/15 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.1em] text-soc-cyan">
-                            YOU
-                          </span>
-                        </span>
-                        <span className="block truncate text-[10px] text-soc-dim">
-                          {current.participantId}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap rounded-r-xl border-y border-r border-soc-cyan/35 py-2.5 pr-3 text-right">
-                        <span className="inline-flex rounded-full border border-soc-emerald/35 bg-soc-emerald/15 px-2.5 py-0.5 text-[10px] font-bold tabular-nums text-soc-emerald">
-                          {formatNumber(current.score)} PTS
-                        </span>
-                      </td>
-                    </tr>
-                  </>
-                ) : null}
               </tbody>
             </table>
           )}
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-soc-border bg-soc-bg/65 px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-soc-dim">
-          <span>Top 10 ranks displayed</span>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-soc-border bg-soc-bg/65 px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-soc-dim">
+          <span>
+            {currentEntry && !isCurrentInTop10
+              ? "Top 10 shown · Your rank is displayed above"
+              : "Top 10 standings · Ranked by points"}
+          </span>
           <span className="rounded-full border border-soc-cyan/30 bg-soc-cyan/10 px-2.5 py-0.5 font-bold tabular-nums text-soc-cyan">
-            {current
-              ? `Your rank: #${String(current.rank).padStart(2, "0")} · ${formatNumber(current.score)} PTS`
-              : "Your rank: unranked"}
+            {currentEntry
+              ? `Rank #${String(currentEntry.rank).padStart(2, "0")} · ${formatNumber(currentEntry.score)} PTS`
+              : "Unranked"}
           </span>
         </div>
       </div>

@@ -18,6 +18,8 @@ export interface OpsContextValue {
   globalLocked: boolean;
   /** True while the pre-event welcome page gate is actively holding participants. */
   welcomeGateActive: boolean;
+  /** True when the hackathon has been marked finished from the Ops Panel. */
+  finishGateActive: boolean;
   /** True when the last ops hydrate/mutation reached the backend API. */
   backendSync: boolean;
   startPhase: (phaseId: number) => void;
@@ -27,6 +29,7 @@ export interface OpsContextValue {
   resetPhases: () => void;
   setGlobalLock: (locked: boolean) => void;
   setWelcomeGate: (enabled: boolean, options?: WelcomeGateOptions) => void;
+  setFinishGate: (enabled: boolean) => Promise<void>;
   blockParticipant: (participantId: string) => void;
   unblockParticipant: (participantId: string) => void;
   setParticipantMeta: (

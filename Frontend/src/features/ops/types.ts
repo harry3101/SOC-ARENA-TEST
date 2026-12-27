@@ -44,6 +44,16 @@ export interface WelcomeGateState {
   startsAt: number | null;
 }
 
+export interface FinishGateState {
+  enabled: boolean;
+  /** Epoch milliseconds when Operations Command finished the event. */
+  finishedAt: number | null;
+  /** Filename of the latest recorded CSV standings snapshot. */
+  reportFile: string | null;
+  /** Number of participants captured in the snapshot. */
+  participantCount: number;
+}
+
 export interface OpsState {
   version: 1;
   revision: number;
@@ -53,6 +63,7 @@ export interface OpsState {
   /** Phase that should resume when the global break lock is released. */
   lockedPhase: number | null;
   welcomeGate: WelcomeGateState;
+  finishGate: FinishGateState;
   phases: Record<number, PhaseRuntime>;
   participantOverrides: Record<string, ParticipantOverride>;
 }

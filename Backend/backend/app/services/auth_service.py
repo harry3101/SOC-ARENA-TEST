@@ -16,6 +16,7 @@ import re
 import secrets
 import time
 import uuid
+from pathlib import Path
 from typing import Any
 
 from app.db.client import get_supabase, supabase_enabled
@@ -23,6 +24,32 @@ from app.db.repository import arena_repository
 from app.services.state import state
 
 logger = logging.getLogger("soc_arena")
+
+ALLOWLIST_PATH = Path(__file__).resolve().parents[2] / "data" / "allowed_participants.json"
+_allowlist_cache: tuple[float, bool, set[str]] | None = None
+
+
+def load_login_allowlist() -> tuple[bool, set[str]]:
+    """Return (restrict_login, allowed_usernames) from data/allowed_participants.json."""
+    global _allowlist_cache
+    if not ALLOWLIST_PATH.exists():
+        return False, set()
+    try:
+        mtime = ALLOWLIST_PATH.stat().st_mtime
+        if _allowlist_cache is not None and _allowlist_cache[0] == mtime:
+            return _allowlist_cache[1], _allowlist_cache[2]
+        raw = json.loads(ALLOWLIST_PATH.read_text(encoding="utf-8"))
+        restrict = bool(raw.get("restrict_login", False))
+        usernames = {
+            str(item).strip().lower()
+            for item in (raw.get("usernames") or [])
+            if str(item).strip()
+        }
+        _allowlist_cache = (mtime, restrict, usernames)
+        return restrict, usernames
+    except Exception:
+        logger.exception("Failed to read allowed_participants.json")
+        return False, set()
 
 USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{2,31}$")
 TOKEN_TTL_SECONDS = 24 * 60 * 60
@@ -237,9 +264,12 @@ def register_account(
 
 
 def login_account(*, login: str, password: str) -> dict[str, Any]:
+    restrict, allowed_usernames = load_login_allowlist()
     account = find_account(login)
     if account is None or not verify_password(password, account["password_hash"]):
         raise ValueError("Invalid username/email or password.")
+    if restrict and account["username"].strip().lower() not in allowed_usernames:
+        raise ValueError("This account is not authorized for the arena.")
     arena_repository.upsert_participant(
         state, account["participant_id"], account["display_name"]
     )

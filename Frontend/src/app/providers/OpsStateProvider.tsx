@@ -29,11 +29,13 @@ import {
   applyOpsPhaseAction,
   fetchOpsState,
   resetOpsState,
+  setOpsFinishGate,
   setOpsGlobalLock,
   setOpsParticipantBlock,
   setOpsWelcomeGate,
 } from "@/features/ops/services/opsService";
 import type {
+  FinishGateState,
   OpsState,
   ParticipantOverride,
   PhaseRuntime,
@@ -88,6 +90,38 @@ function normalizeWelcomeGate(payload: unknown): WelcomeGateState {
   return { enabled, startsAt };
 }
 
+function createDefaultFinishGate(): FinishGateState {
+  return {
+    enabled: false,
+    finishedAt: null,
+    reportFile: null,
+    participantCount: 0,
+  };
+}
+
+function normalizeFinishGate(payload: unknown): FinishGateState {
+  if (!isRecord(payload)) return createDefaultFinishGate();
+  const enabled = payload.enabled === true;
+  const rawFinishedAt = payload.finishedAt ?? payload.finished_at;
+  const finishedAt =
+    typeof rawFinishedAt === "number" &&
+    Number.isFinite(rawFinishedAt) &&
+    rawFinishedAt > 0
+      ? Math.floor(rawFinishedAt)
+      : null;
+  const rawReportFile = payload.reportFile ?? payload.report_file;
+  const reportFile =
+    typeof rawReportFile === "string" && rawReportFile.trim()
+      ? rawReportFile.trim()
+      : null;
+  const rawCount = payload.participantCount ?? payload.participant_count;
+  const participantCount =
+    typeof rawCount === "number" && Number.isFinite(rawCount) && rawCount > 0
+      ? Math.floor(rawCount)
+      : 0;
+  return { enabled, finishedAt, reportFile, participantCount };
+}
+
 function createDefaultState(): OpsState {
   return {
     version: 1,
@@ -97,6 +131,7 @@ function createDefaultState(): OpsState {
     globalLocked: false,
     lockedPhase: null,
     welcomeGate: createDefaultWelcomeGate(),
+    finishGate: createDefaultFinishGate(),
     phases: createDefaultPhases(),
     participantOverrides: {},
   };
@@ -202,6 +237,9 @@ function normalizeState(payload: unknown): OpsState {
     welcomeGate: normalizeWelcomeGate(
       payload.welcomeGate ?? payload.welcome_gate,
     ),
+    finishGate: normalizeFinishGate(
+      payload.finishGate ?? payload.finish_gate,
+    ),
     phases,
     participantOverrides: overrides,
   };
@@ -260,6 +298,8 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
     state.welcomeGate.enabled &&
     (state.welcomeGate.startsAt == null ||
       gateNow < state.welcomeGate.startsAt);
+
+  const finishGateActive = state.finishGate.enabled;
 
   useEffect(() => {
     stateRef.current = state;
@@ -672,6 +712,26 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
     [runMutation, scenarioId],
   );
 
+  const setFinishGate = useCallback(
+    async (enabled: boolean) => {
+      await runMutation(
+        () => setOpsFinishGate(scenarioId, enabled),
+        (current) => ({
+          ...current,
+          welcomeGate: enabled
+            ? { enabled: false, startsAt: null }
+            : current.welcomeGate,
+          finishGate: {
+            ...current.finishGate,
+            enabled,
+            finishedAt: enabled ? Date.now() : current.finishGate.finishedAt,
+          },
+        }),
+      );
+    },
+    [runMutation, scenarioId],
+  );
+
   const blockParticipant = useCallback(
     (participantId: string) => {
       void runMutation(
@@ -753,6 +813,7 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
       activePhase,
       globalLocked: state.globalLocked,
       welcomeGateActive,
+      finishGateActive,
       backendSync,
       startPhase,
       pausePhase,
@@ -761,6 +822,7 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
       resetPhases,
       setGlobalLock,
       setWelcomeGate,
+      setFinishGate,
       blockParticipant,
       unblockParticipant,
       setParticipantMeta,
@@ -770,9 +832,11 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
       backendSync,
       blockParticipant,
       completePhase,
+      finishGateActive,
       pausePhase,
       resetPhases,
       restartPhase,
+      setFinishGate,
       setGlobalLock,
       setParticipantMeta,
       setWelcomeGate,

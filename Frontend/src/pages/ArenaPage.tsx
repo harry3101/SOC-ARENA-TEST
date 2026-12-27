@@ -15,6 +15,7 @@ import { Top10Modal } from "@/features/arena/components/Top10Modal";
 import { UrgencyPulseOverlay } from "@/features/arena/components/UrgencyPulseOverlay";
 import { RankChangeToast } from "@/features/arena/components/RankChangeToast";
 
+import { buildArenaStandings } from "@/features/arena/data/arenaStandings";
 import { useActivePhaseView } from "@/features/arena/hooks/useActivePhaseView";
 
 type RevokeStatus = "BLOCKED" | "TERMINATED" | null;
@@ -32,9 +33,8 @@ export function ArenaPage() {
   const [top10Open, setTop10Open] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  const ownEntry = useMemo(
-    () =>
-      participants.find((entry) => entry.participantId === participantId) ?? null,
+  const { top10, current: ownEntry, totalDisplayCount } = useMemo(
+    () => buildArenaStandings(participants, participantId),
     [participantId, participants],
   );
 
@@ -112,7 +112,9 @@ export function ArenaPage() {
       <Top10Modal
         open={top10Open}
         onClose={() => setTop10Open(false)}
-        entries={participants}
+        entries={top10}
+        currentEntry={ownEntry}
+        totalCount={totalDisplayCount}
         participantId={participantId}
       />
 

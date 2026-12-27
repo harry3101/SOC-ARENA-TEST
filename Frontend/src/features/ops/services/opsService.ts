@@ -1,5 +1,14 @@
+import { API_BASE_URL } from "@/lib/config";
 import { apiGet, apiPost, apiPut } from "@/services/apiClient";
 import type { OpsState } from "@/features/ops/types";
+
+export interface FinishReportItem {
+  filename: string;
+  format: string;
+  sizeBytes: number;
+  createdAt: number;
+  participantCount: number | null;
+}
 
 export type OpsPhaseAction =
   | "start"
@@ -47,6 +56,32 @@ export async function setOpsWelcomeGate(
     duration_minutes: options?.durationMinutes ?? null,
   });
   return asOpsState(payload);
+}
+
+export async function setOpsFinishGate(
+  scenarioId: string,
+  enabled: boolean,
+): Promise<OpsState> {
+  const payload = await apiPost<unknown>("/api/ops/finish", {
+    scenario_id: scenarioId,
+    enabled,
+  });
+  return asOpsState(payload);
+}
+
+export async function fetchFinishReports(
+  scenarioId: string,
+): Promise<FinishReportItem[]> {
+  const query = new URLSearchParams({ scenario_id: scenarioId });
+  const payload = await apiGet<{ reports?: FinishReportItem[] }>(
+    `/api/ops/finish/reports?${query.toString()}`,
+    { force: true, ttlMs: 0 },
+  );
+  return Array.isArray(payload?.reports) ? payload.reports : [];
+}
+
+export function getFinishReportDownloadUrl(filename: string): string {
+  return `${API_BASE_URL}/api/ops/finish/download/${encodeURIComponent(filename)}`;
 }
 
 export async function applyOpsPhaseAction(

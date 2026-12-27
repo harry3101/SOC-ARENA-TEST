@@ -3,14 +3,20 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.core.config import DEFAULT_SCENARIO_ID
+from app.services.finish_report_service import (
+    list_finish_reports,
+    resolve_finish_report_path,
+)
 from app.services.ops_service import (
     apply_phase_action,
     get_ops_state,
     put_ops_state,
     reset_ops_state,
+    set_finish_gate,
     set_global_lock,
     set_participant_block,
     set_welcome_gate,
@@ -30,6 +36,11 @@ class OpsWelcomeRequest(BaseModel):
     enabled: bool
     starts_at_ms: int | None = None
     duration_minutes: float | None = Field(default=None, ge=0, le=1440)
+
+
+class OpsFinishRequest(BaseModel):
+    scenario_id: str = DEFAULT_SCENARIO_ID
+    enabled: bool
 
 
 class OpsPhaseRequest(BaseModel):
@@ -82,6 +93,43 @@ async def welcome_ops(request: OpsWelcomeRequest) -> dict[str, Any]:
         request.enabled,
         starts_at_ms=request.starts_at_ms,
         duration_minutes=request.duration_minutes,
+    )
+
+
+@router.post("/ops/finish")
+async def finish_ops(request: OpsFinishRequest) -> dict[str, Any]:
+    _ensure_scenario(request.scenario_id)
+    return await set_finish_gate(request.scenario_id, request.enabled)
+
+
+@router.get("/ops/finish/reports")
+def finish_reports(
+    scenario_id: str = Query(DEFAULT_SCENARIO_ID),
+) -> dict[str, Any]:
+    _ensure_scenario(scenario_id)
+    return {
+        "scenario_id": scenario_id,
+        "reports": list_finish_reports(scenario_id),
+    }
+
+
+@router.get("/ops/finish/download/{filename}")
+def download_finish_report(filename: str) -> FileResponse:
+    try:
+        path = resolve_finish_report_path(filename)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    media_type = (
+        "text/csv; charset=utf-8"
+        if path.suffix.lower() == ".csv"
+        else "application/json"
+    )
+    return FileResponse(
+        path=path,
+        filename=path.name,
+        media_type=media_type,
     )
 
 

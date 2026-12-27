@@ -46,15 +46,10 @@ def _enforce_welcome_gate() -> None:
 @router.post("/auth/register")
 def register(request: RegisterRequest) -> dict:
     _enforce_welcome_gate()
-    try:
-        return register_account(
-            username=request.username,
-            email=request.email,
-            password=request.password,
-            display_name=request.display_name,
-        )
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error)) from error
+    raise HTTPException(
+        status_code=403,
+        detail="Public registration is closed. Only invited participants can sign in.",
+    )
 
 
 @router.post("/auth/login")

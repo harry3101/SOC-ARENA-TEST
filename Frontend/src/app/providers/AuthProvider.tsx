@@ -16,11 +16,9 @@ import {
   persistAuthSession,
   persistParticipantId,
   readAuthSession,
-  registerAccount,
   type AuthSession,
   type LoginCredentials,
   type LoginResult,
-  type RegisterCredentials,
 } from "@/features/auth/services/authService";
 import { AUTH_SESSION_STORAGE_KEY } from "@/lib/config";
 import { invalidateApiCache } from "@/services/apiClient";
@@ -45,19 +43,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(result.session);
     return result;
   }, []);
-
-  const register = useCallback(
-    async (credentials: RegisterCredentials): Promise<LoginResult> => {
-      const result = await registerAccount(credentials);
-      if (!result.ok) return result;
-      persistAuthSession(result.session);
-      persistParticipantId(result.session.participantId);
-      invalidateApiCache();
-      setSession(result.session);
-      return result;
-    },
-    [],
-  );
 
   const logout = useCallback(() => {
     clearAuthSession();
@@ -106,10 +91,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       isAuthenticated: session !== null,
       login,
-      register,
       logout,
     }),
-    [login, logout, register, session],
+    [login, logout, session],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

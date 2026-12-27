@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CircleStop,
   Clock3,
   DoorOpen,
+  Download,
+  Flag,
   Hourglass,
   LockKeyhole,
   Pause,
@@ -12,6 +14,12 @@ import {
 } from "lucide-react";
 
 import { useOps } from "@/app/providers/ops-context";
+import {
+  fetchFinishReports,
+  getFinishReportDownloadUrl,
+  type FinishReportItem,
+} from "@/features/ops/services/opsService";
+import { SCENARIO_ID } from "@/lib/config";
 import {
   PLANNED_PHASES,
   plannedPhase,
@@ -47,6 +55,194 @@ function formatCountdownClock(remainingMs: number): string {
     return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   }
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function FinishEventCard() {
+  const { state, finishGateActive, setFinishGate } = useOps();
+  const [busy, setBusy] = useState(false);
+  const [reports, setReports] = useState<FinishReportItem[]>([]);
+
+  const loadReports = useCallback(async () => {
+    try {
+      const items = await fetchFinishReports(SCENARIO_ID);
+      setReports(items);
+    } catch {
+      // Non-fatal; latest reportFile on state still enables direct download.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadReports();
+  }, [loadReports, state.finishGate.reportFile, state.finishGate.finishedAt]);
+
+  async function handleFinish() {
+    if (
+      !window.confirm(
+        "Finish the hackathon now? Every participant will immediately see the Finish Page, the simulation stops, and a distinct final rankings CSV file will be recorded for download.",
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await setFinishGate(true);
+      await loadReports();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleReopen() {
+    if (
+      !window.confirm(
+        "Reopen the arena and dismiss the Finish Page for participants? Your recorded rankings files remain available to download.",
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await setFinishGate(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const latestCsv = state.finishGate.reportFile;
+  const csvReports = reports.filter((item) => item.format === "csv");
+
+  return (
+    <section
+      className={cn(
+        "soc-panel relative overflow-hidden p-4",
+        finishGateActive && "border-soc-emerald/45",
+      )}
+      aria-label="Finish hackathon and final rankings export"
+    >
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0",
+          finishGateActive
+            ? "bg-[radial-gradient(520px_180px_at_0%_0%,rgba(16,185,129,0.16),transparent_70%)]"
+            : "bg-[radial-gradient(520px_180px_at_0%_0%,rgba(99,102,241,0.09),transparent_70%)]",
+        )}
+      />
+
+      <div className="relative flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              "grid h-10 w-10 shrink-0 place-items-center rounded-lg border",
+              finishGateActive
+                ? "border-soc-emerald/40 bg-soc-emerald/15 text-soc-emerald"
+                : "border-soc-violet/35 bg-soc-violet/10 text-soc-violet",
+            )}
+          >
+            <Flag className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-soc-cyan">
+              Event completion
+            </p>
+            <h2 className="mt-0.5 text-base font-semibold text-white">
+              Finish hackathon &amp; export rankings
+            </h2>
+            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-soc-muted">
+              Switches every participant to the{" "}
+              <span className="font-semibold text-soc-text">Finish Page</span>{" "}
+              (certificate in 24 hours notice), stops the simulation, and saves
+              a distinct timestamped rankings file you can download below.
+            </p>
+          </div>
+        </div>
+
+        <OpsStatusBadge
+          className={
+            finishGateActive
+              ? "border-soc-emerald/40 bg-soc-emerald/10 text-soc-emerald"
+              : "border-soc-border bg-soc-bg text-soc-dim"
+          }
+          dot={finishGateActive ? "bg-soc-emerald" : "bg-soc-dim"}
+        >
+          {finishGateActive ? "ENDED" : "ACTIVE"}
+        </OpsStatusBadge>
+      </div>
+
+      <div className="relative mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-soc-border-soft bg-soc-bg/60 px-3 py-2.5">
+        <p className="font-mono text-[10px] leading-4 text-soc-dim">
+          {latestCsv
+            ? `Latest snapshot: ${latestCsv} (${state.finishGate.participantCount} participants recorded)`
+            : "No final rankings snapshot recorded yet."}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {latestCsv ? (
+            <a
+              href={getFinishReportDownloadUrl(latestCsv)}
+              download={latestCsv}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-soc-cyan/45 bg-soc-cyan/15 px-3 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-soc-cyan transition-colors hover:bg-soc-cyan/25"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download Rankings (CSV)
+            </a>
+          ) : null}
+
+          {finishGateActive ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleReopen()}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-soc-amber/45 bg-soc-amber/15 px-3 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-soc-amber transition-colors hover:bg-soc-amber/25 disabled:opacity-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reopen Arena
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleFinish()}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-soc-emerald/45 bg-soc-emerald/15 px-3 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-soc-emerald transition-colors hover:bg-soc-emerald/25 disabled:opacity-50"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              {busy ? "Recording…" : "Finish Hackathon & Record Ranks"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {csvReports.length > 0 ? (
+        <div className="relative mt-2.5 space-y-1.5">
+          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-soc-dim">
+            Recorded ranking files
+          </p>
+          <div className="max-h-32 space-y-1 overflow-y-auto pr-1">
+            {csvReports.map((item) => (
+              <div
+                key={item.filename}
+                className="flex items-center justify-between gap-2 rounded-md border border-soc-border-soft bg-soc-bg/50 px-2.5 py-1.5 font-mono text-[10px]"
+              >
+                <span className="truncate text-soc-text">{item.filename}</span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-soc-dim">
+                    {Math.max(1, Math.round(item.sizeBytes / 1024))} KB
+                  </span>
+                  <a
+                    href={getFinishReportDownloadUrl(item.filename)}
+                    download={item.filename}
+                    className="inline-flex items-center gap-1 rounded border border-soc-cyan/35 bg-soc-cyan/10 px-2 py-0.5 text-[9px] font-bold uppercase text-soc-cyan hover:bg-soc-cyan/20"
+                  >
+                    <Download className="h-3 w-3" />
+                    CSV
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
 }
 
 function WelcomeGateCard() {
@@ -631,7 +827,10 @@ export function OperationsView({ support }: { support: SupportConsoleController 
 
   return (
     <div className="space-y-3">
-      <WelcomeGateCard />
+      <div className="grid gap-3 xl:grid-cols-2">
+        <WelcomeGateCard />
+        <FinishEventCard />
+      </div>
 
       <div className="grid gap-3 lg:grid-cols-[1.35fr_1fr]">
         <GlobalLockCard />

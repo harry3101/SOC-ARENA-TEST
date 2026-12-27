@@ -202,7 +202,7 @@ export function ArenaHeader({
           </div>
         </div>
 
-        {/* Right: User Stats + Top 10 + Live Status */}
+        {/* Right: User Stats + Leaderboard + Live Status */}
         <div className="flex shrink-0 items-center gap-2">
           <div
             className="flex items-center gap-2 rounded-full border border-white/10 bg-soc-bg/80 px-3 py-1.5"
@@ -225,10 +225,10 @@ export function ArenaHeader({
             type="button"
             onClick={onOpenTop10}
             className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/12 bg-soc-panel-2/90 px-3 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-soc-muted transition-all hover:border-soc-amber/50 hover:bg-soc-amber/10 hover:text-soc-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-cyan/40"
-            aria-label="Open top 10 standings"
+            aria-label="Open leaderboard standings"
           >
             <Trophy className="h-3.5 w-3.5" />
-            Top 10
+            Leaderboard
           </button>
 
           <span

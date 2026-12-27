@@ -51,6 +51,43 @@ def _default_welcome_gate() -> dict[str, Any]:
     }
 
 
+def _default_finish_gate() -> dict[str, Any]:
+    return {
+        "enabled": False,
+        "finishedAt": None,
+        "reportFile": None,
+        "participantCount": 0,
+    }
+
+
+def _normalize_finish_gate(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return _default_finish_gate()
+    enabled = raw.get("enabled") is True
+    finished_raw = raw.get("finishedAt", raw.get("finished_at"))
+    finished_at: int | None = None
+    if finished_raw is not None:
+        try:
+            parsed = int(float(finished_raw))
+            if parsed > 0:
+                finished_at = parsed
+        except (TypeError, ValueError):
+            finished_at = None
+    report_raw = raw.get("reportFile", raw.get("report_file"))
+    report_file = str(report_raw).strip() if isinstance(report_raw, str) and str(report_raw).strip() else None
+    count_raw = raw.get("participantCount", raw.get("participant_count", 0))
+    try:
+        participant_count = max(0, int(count_raw or 0))
+    except (TypeError, ValueError):
+        participant_count = 0
+    return {
+        "enabled": enabled,
+        "finishedAt": finished_at,
+        "reportFile": report_file,
+        "participantCount": participant_count,
+    }
+
+
 def _normalize_welcome_gate(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         return _default_welcome_gate()
@@ -80,6 +117,7 @@ def _default_state(now: int | None = None) -> dict[str, Any]:
         "globalLocked": False,
         "lockedPhase": None,
         "welcomeGate": _default_welcome_gate(),
+        "finishGate": _default_finish_gate(),
         "phases": _default_phases(stamp),
         "participantOverrides": {},
     }
@@ -215,6 +253,9 @@ def _normalize_loaded(payload: dict[str, Any] | None) -> dict[str, Any]:
         "lockedPhase": locked_phase_value,
         "welcomeGate": _normalize_welcome_gate(
             payload.get("welcomeGate") or payload.get("welcome_gate")
+        ),
+        "finishGate": _normalize_finish_gate(
+            payload.get("finishGate") or payload.get("finish_gate")
         ),
         "phases": phases,
         "participantOverrides": overrides,
@@ -469,6 +510,94 @@ def welcome_gate_status(scenario_id: str = DEFAULT_SCENARIO_ID) -> dict[str, Any
 
 def is_welcome_gate_active(scenario_id: str = DEFAULT_SCENARIO_ID) -> bool:
     return bool(welcome_gate_status(scenario_id)["active"])
+
+
+def is_finish_gate_active(scenario_id: str = DEFAULT_SCENARIO_ID) -> bool:
+    gate = _normalize_finish_gate(get_ops_state(scenario_id).get("finishGate"))
+    return bool(gate["enabled"])
+
+
+async def set_finish_gate(
+    scenario_id: str,
+    enabled: bool,
+) -> dict[str, Any]:
+    report_meta: dict[str, Any] | None = None
+    if enabled:
+        # Record distinct timestamped rankings file at the moment admin clicks Finish.
+        from app.services.finish_report_service import record_final_standings
+
+        try:
+            report_meta = record_final_standings(scenario_id)
+        except Exception:
+            report_meta = None
+
+    def updater(current: dict[str, Any]) -> dict[str, Any]:
+        now = _now_ms()
+        existing_finish = _normalize_finish_gate(current.get("finishGate"))
+        if not enabled:
+            return {
+                **current,
+                "finishGate": {
+                    **existing_finish,
+                    "enabled": False,
+                },
+            }
+
+        phases = copy.deepcopy(current["phases"])
+        for phase_id in PHASE_IDS:
+            key = str(phase_id)
+            runtime = phases[key]
+            if runtime.get("status") == "RUNNING":
+                phases[key] = {
+                    "status": "PAUSED",
+                    "remainingSeconds": int(
+                        max(0, round(_remaining_at(runtime, now)))
+                    ),
+                    "updatedAt": now,
+                }
+
+        return {
+            **current,
+            "phases": phases,
+            "welcomeGate": {"enabled": False, "startsAt": None},
+            "finishGate": {
+                "enabled": True,
+                "finishedAt": now,
+                "reportFile": (
+                    report_meta["reportFile"]
+                    if report_meta
+                    else existing_finish["reportFile"]
+                ),
+                "participantCount": (
+                    report_meta["participantCount"]
+                    if report_meta
+                    else existing_finish["participantCount"]
+                ),
+            },
+        }
+
+    result = await _commit(
+        scenario_id,
+        updater,
+        action="ops.finish.enable" if enabled else "ops.finish.reopen",
+        detail={
+            "enabled": enabled,
+            "reportFile": report_meta["reportFile"] if report_meta else None,
+            "participantCount": (
+                report_meta["participantCount"] if report_meta else None
+            ),
+        },
+    )
+
+    if enabled:
+        try:
+            from app.services.simulation_service import stop_simulation
+
+            await stop_simulation(scenario_id)
+        except Exception:
+            pass
+
+    return result
 
 
 async def set_welcome_gate(
