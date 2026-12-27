@@ -282,7 +282,11 @@ def events_for_api(scenario_id: str) -> list[dict[str, Any]]:
 
     ensure_event_data(scenario_id)
     visible = list(state.visible_events.get(scenario_id) or [])
-    active_phase = int(get_ops_state(scenario_id).get("activePhase") or 1)
+    ops_state = get_ops_state(scenario_id)
+    active_phase = int(ops_state.get("activePhase") or 1)
+    active_phase_meta = (ops_state.get("phases") or {}).get(str(active_phase)) or {}
+    if str(active_phase_meta.get("status") or "IDLE") == "IDLE":
+        return []
     runtime = _runtimes.get(scenario_id)
     phase_number = (
         runtime.phase_number

@@ -10,6 +10,7 @@ import {
 import {
   OpsContext,
   type OpsContextValue,
+  type WelcomeGateOptions,
 } from "@/app/providers/ops-context";
 import {
   API_BASE_URL,
@@ -30,12 +31,14 @@ import {
   resetOpsState,
   setOpsGlobalLock,
   setOpsParticipantBlock,
+  setOpsWelcomeGate,
 } from "@/features/ops/services/opsService";
 import type {
   OpsState,
   ParticipantOverride,
   PhaseRuntime,
   PhaseStatus,
+  WelcomeGateState,
 } from "@/features/ops/types";
 import { isApiError } from "@/services/apiClient";
 
@@ -63,6 +66,28 @@ function createDefaultPhases(): Record<number, PhaseRuntime> {
   );
 }
 
+function createDefaultWelcomeGate(): WelcomeGateState {
+  return {
+    enabled: false,
+    startsAt: null,
+  };
+}
+
+function normalizeWelcomeGate(payload: unknown): WelcomeGateState {
+  if (!isRecord(payload)) return createDefaultWelcomeGate();
+  const enabled = payload.enabled === true;
+  const rawStartsAt = payload.startsAt ?? payload.starts_at;
+  let startsAt: number | null = null;
+  if (
+    typeof rawStartsAt === "number" &&
+    Number.isFinite(rawStartsAt) &&
+    rawStartsAt > 0
+  ) {
+    startsAt = Math.floor(rawStartsAt);
+  }
+  return { enabled, startsAt };
+}
+
 function createDefaultState(): OpsState {
   return {
     version: 1,
@@ -71,6 +96,7 @@ function createDefaultState(): OpsState {
     activePhase: 1,
     globalLocked: false,
     lockedPhase: null,
+    welcomeGate: createDefaultWelcomeGate(),
     phases: createDefaultPhases(),
     participantOverrides: {},
   };
@@ -173,6 +199,9 @@ function normalizeState(payload: unknown): OpsState {
     activePhase,
     globalLocked: payload.globalLocked === true,
     lockedPhase,
+    welcomeGate: normalizeWelcomeGate(
+      payload.welcomeGate ?? payload.welcome_gate,
+    ),
     phases,
     participantOverrides: overrides,
   };
@@ -209,9 +238,28 @@ function remainingAt(runtime: PhaseRuntime, now: number): number {
 export function OpsStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<OpsState>(readStoredState);
   const [backendSync, setBackendSync] = useState(false);
+  const [gateNow, setGateNow] = useState(() => Date.now());
   const stateRef = useRef(state);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const scenarioId = SCENARIO_ID;
+
+  // Lightweight 1s tick only while a timed welcome countdown is running so
+  // login opens automatically the instant Date.now() >= startsAt.
+  useEffect(() => {
+    if (!state.welcomeGate.enabled || state.welcomeGate.startsAt == null) {
+      return;
+    }
+    setGateNow(Date.now());
+    const timer = window.setInterval(() => {
+      setGateNow(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [state.welcomeGate.enabled, state.welcomeGate.startsAt]);
+
+  const welcomeGateActive =
+    state.welcomeGate.enabled &&
+    (state.welcomeGate.startsAt == null ||
+      gateNow < state.welcomeGate.startsAt);
 
   useEffect(() => {
     stateRef.current = state;
@@ -464,32 +512,19 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
         () => applyOpsPhaseAction(scenarioId, phaseId, "restart"),
         (current) => {
           const now = Date.now();
-          const phases = { ...current.phases };
-          for (const planned of PLANNED_PHASES) {
-            const runtime = phases[planned.id];
-            if (!runtime) continue;
-            if (planned.id === phaseId) {
-              phases[planned.id] = {
-                status: "RUNNING",
-                remainingSeconds: plannedPhaseDuration(phaseId),
-                updatedAt: now,
-              };
-            } else if (runtime.status === "RUNNING") {
-              phases[planned.id] = {
-                status: "PAUSED",
-                remainingSeconds: Math.max(
-                  0,
-                  Math.ceil(remainingAt(runtime, now)),
-                ),
-                updatedAt: now,
-              };
-            }
-          }
           return {
             ...current,
             activePhase: phaseId,
-            phases,
-            lockedPhase: current.globalLocked ? phaseId : null,
+            lockedPhase:
+              current.lockedPhase === phaseId ? null : current.lockedPhase,
+            phases: {
+              ...current.phases,
+              [phaseId]: {
+                status: "IDLE",
+                remainingSeconds: plannedPhaseDuration(phaseId),
+                updatedAt: now,
+              },
+            },
           };
         },
       );
@@ -601,6 +636,42 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
     [runMutation, scenarioId],
   );
 
+  const setWelcomeGate = useCallback(
+    (enabled: boolean, options?: WelcomeGateOptions) => {
+      void runMutation(
+        () => setOpsWelcomeGate(scenarioId, enabled, options),
+        (current) => {
+          if (!enabled) {
+            return {
+              ...current,
+              welcomeGate: { enabled: false, startsAt: null },
+            };
+          }
+          const now = Date.now();
+          let resolvedStartsAt: number | null = null;
+          if (options?.startsAtMs != null && options.startsAtMs > now) {
+            resolvedStartsAt = Math.floor(options.startsAtMs);
+          } else if (
+            options?.durationMinutes != null &&
+            options.durationMinutes > 0
+          ) {
+            resolvedStartsAt = Math.floor(
+              now + Math.round(options.durationMinutes * 60_000),
+            );
+          }
+          return {
+            ...current,
+            welcomeGate: {
+              enabled: true,
+              startsAt: resolvedStartsAt,
+            },
+          };
+        },
+      );
+    },
+    [runMutation, scenarioId],
+  );
+
   const blockParticipant = useCallback(
     (participantId: string) => {
       void runMutation(
@@ -681,6 +752,7 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
       state,
       activePhase,
       globalLocked: state.globalLocked,
+      welcomeGateActive,
       backendSync,
       startPhase,
       pausePhase,
@@ -688,6 +760,7 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
       completePhase,
       resetPhases,
       setGlobalLock,
+      setWelcomeGate,
       blockParticipant,
       unblockParticipant,
       setParticipantMeta,
@@ -702,9 +775,11 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
       restartPhase,
       setGlobalLock,
       setParticipantMeta,
+      setWelcomeGate,
       startPhase,
       state,
       unblockParticipant,
+      welcomeGateActive,
     ],
   );
 

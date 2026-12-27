@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 from app.core.config import DEFAULT_SCENARIO_ID
-from app.services.ops_service import is_globally_locked
+from app.services.ops_service import is_globally_locked, phase_clock
 from app.services.scenario_service import scenario_directory
 from app.services.simulation_service import simulation_status
 from app.services.subphase_stream_service import (
@@ -71,8 +71,25 @@ async def stream_subphase(
 
     norm_phase = plan["phase_id"]
     norm_subphase = plan["subphase_id"]
+    try:
+        phase_num = int(str(norm_phase).upper().replace("PHASE-", ""))
+    except ValueError:
+        phase_num = None
 
     async def event_generator():
+        if phase_num is not None and phase_clock(scenario_id, phase_num)[0] == "IDLE":
+            yield format_sse(
+                {
+                    "phase_id": norm_phase,
+                    "subphase_id": norm_subphase,
+                    "skipped_idle_phase": True,
+                    "emitted_count": 0,
+                    "total_subphase_events": 0,
+                },
+                event="done",
+            )
+            return
+
         if plan["skipped_empty_subphase"]:
             yield format_sse(
                 {

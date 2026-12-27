@@ -38,6 +38,12 @@ export interface ParticipantOverride {
   addedAt?: string;
 }
 
+export interface WelcomeGateState {
+  enabled: boolean;
+  /** Epoch milliseconds when the hackathon opens automatically, or null for manual launch. */
+  startsAt: number | null;
+}
+
 export interface OpsState {
   version: 1;
   revision: number;
@@ -46,6 +52,7 @@ export interface OpsState {
   globalLocked: boolean;
   /** Phase that should resume when the global break lock is released. */
   lockedPhase: number | null;
+  welcomeGate: WelcomeGateState;
   phases: Record<number, PhaseRuntime>;
   participantOverrides: Record<string, ParticipantOverride>;
 }

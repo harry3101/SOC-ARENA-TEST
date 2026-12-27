@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
 import {
   CircleStop,
   Clock3,
+  DoorOpen,
+  Hourglass,
   LockKeyhole,
   Pause,
   Play,
@@ -31,6 +34,219 @@ function phaseStatusClass(status: PhaseStatus): string {
     return "border-soc-cyan/40 bg-soc-cyan/10 text-soc-cyan";
   }
   return "border-soc-border bg-soc-bg text-soc-dim";
+}
+
+const WELCOME_DURATION_PRESETS = [5, 10, 15, 30, 60] as const;
+
+function formatCountdownClock(remainingMs: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) {
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function WelcomeGateCard() {
+  const { state, welcomeGateActive, setWelcomeGate } = useOps();
+  const [selectedMinutes, setSelectedMinutes] = useState<number>(10);
+  const [customMinutes, setCustomMinutes] = useState<string>("");
+  const [manualHold, setManualHold] = useState<boolean>(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  const startsAt = state.welcomeGate.startsAt;
+  const hasTimer = welcomeGateActive && startsAt != null;
+
+  useEffect(() => {
+    if (!hasTimer) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasTimer, startsAt]);
+
+  function resolveDurationMinutes(): number | null {
+    if (manualHold) return null;
+    const trimmed = customMinutes.trim();
+    if (trimmed) {
+      const parsed = Number(trimmed);
+      if (Number.isFinite(parsed) && parsed > 0 && parsed <= 1440) {
+        return parsed;
+      }
+    }
+    return selectedMinutes;
+  }
+
+  function handleActivate() {
+    const durationMinutes = resolveDurationMinutes();
+    if (durationMinutes == null) {
+      setWelcomeGate(true, { startsAtMs: null, durationMinutes: null });
+      return;
+    }
+    setWelcomeGate(true, { durationMinutes });
+  }
+
+  function handleClose() {
+    if (
+      window.confirm(
+        "Close the Welcome Page and open the Login Page for all participants right now?",
+      )
+    ) {
+      setWelcomeGate(false);
+    }
+  }
+
+  const remainingMs = hasTimer ? Math.max(0, startsAt - now) : 0;
+
+  return (
+    <section
+      className={cn(
+        "soc-panel relative overflow-hidden p-4",
+        welcomeGateActive && "border-soc-cyan/45",
+      )}
+      aria-label="Pre-event welcome page gate"
+    >
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0",
+          welcomeGateActive
+            ? "bg-[radial-gradient(520px_180px_at_0%_0%,rgba(6,182,212,0.16),transparent_70%)]"
+            : "bg-[radial-gradient(520px_180px_at_0%_0%,rgba(16,185,129,0.08),transparent_70%)]",
+        )}
+      />
+
+      <div className="relative flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              "grid h-10 w-10 shrink-0 place-items-center rounded-lg border",
+              welcomeGateActive
+                ? "border-soc-cyan/40 bg-soc-cyan/10 text-soc-cyan"
+                : "border-soc-emerald/35 bg-soc-emerald/10 text-soc-emerald",
+            )}
+          >
+            {welcomeGateActive ? (
+              <Hourglass className="h-5 w-5" />
+            ) : (
+              <DoorOpen className="h-5 w-5" />
+            )}
+          </span>
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-soc-cyan">
+              Pre-event gate
+            </p>
+            <h2 className="mt-0.5 text-base font-semibold text-white">
+              Participant welcome page & countdown
+            </h2>
+            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-soc-muted">
+              Holds every participant on the welcome countdown screen and blocks{" "}
+              <span className="font-mono text-soc-text">/api/auth/login</span>{" "}
+              (HTTP 423) until the countdown finishes or you shut it down to
+              reveal the login page.
+            </p>
+          </div>
+        </div>
+
+        <OpsStatusBadge
+          className={
+            welcomeGateActive
+              ? "border-soc-amber/40 bg-soc-amber/10 text-soc-amber"
+              : "border-soc-emerald/35 bg-soc-emerald/10 text-soc-emerald"
+          }
+          dot={welcomeGateActive ? "bg-soc-amber" : "bg-soc-emerald"}
+        >
+          {welcomeGateActive ? "HOLD ACTIVE" : "LOGIN OPEN"}
+        </OpsStatusBadge>
+      </div>
+
+      <div className="relative mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-soc-border-soft bg-soc-bg/60 px-3 py-2.5">
+        {welcomeGateActive ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="rounded-md border border-soc-cyan/30 bg-soc-panel/90 px-3 py-1.5 font-mono text-sm font-bold tabular-nums tracking-wider text-soc-cyan">
+              {hasTimer ? formatCountdownClock(remainingMs) : "MANUAL RELEASE"}
+            </div>
+            <p className="font-mono text-[10px] leading-4 text-soc-dim">
+              {hasTimer
+                ? "Welcome screen is live. Login opens automatically at 00:00 or when closed below."
+                : "Manual hold active. Participants stay on the welcome screen until you close it."}
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1 rounded-md border border-soc-border bg-soc-bg p-0.5">
+              {WELCOME_DURATION_PRESETS.map((minutes) => (
+                <button
+                  key={minutes}
+                  type="button"
+                  disabled={manualHold}
+                  onClick={() => {
+                    setSelectedMinutes(minutes);
+                    setCustomMinutes("");
+                  }}
+                  className={cn(
+                    "rounded px-2 py-1 font-mono text-[10px] font-bold uppercase transition-colors disabled:opacity-40",
+                    !manualHold && !customMinutes.trim() && selectedMinutes === minutes
+                      ? "bg-soc-cyan/20 text-soc-cyan"
+                      : "text-soc-dim hover:text-soc-text",
+                  )}
+                >
+                  {minutes}m
+                </button>
+              ))}
+            </div>
+
+            <input
+              type="number"
+              min={1}
+              max={1440}
+              step={1}
+              disabled={manualHold}
+              value={customMinutes}
+              onChange={(event) => setCustomMinutes(event.target.value)}
+              placeholder="Custom min"
+              aria-label="Custom countdown minutes"
+              className="h-7 w-24 rounded-md border border-soc-border bg-soc-bg px-2 font-mono text-[10px] text-soc-text placeholder:text-soc-dim focus:border-soc-cyan/50 focus:outline-none disabled:opacity-40"
+            />
+
+            <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-[10px] text-soc-dim">
+              <input
+                type="checkbox"
+                checked={manualHold}
+                onChange={(event) => setManualHold(event.target.checked)}
+                className="h-3.5 w-3.5 rounded border-soc-border bg-soc-bg accent-cyan-400"
+              />
+              Hold until manual open
+            </label>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          {welcomeGateActive ? (
+            <button
+              type="button"
+              onClick={handleClose}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-soc-emerald/45 bg-soc-emerald/15 px-3 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-soc-emerald transition-colors hover:bg-soc-emerald/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-emerald/40"
+            >
+              <DoorOpen className="h-3.5 w-3.5" />
+              Close Welcome Page &amp; Open Login
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleActivate}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-soc-cyan/45 bg-soc-cyan/15 px-3 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-soc-cyan transition-colors hover:bg-soc-cyan/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soc-cyan/40"
+            >
+              <Hourglass className="h-3.5 w-3.5" />
+              Activate Welcome Page
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function GlobalLockCard() {
@@ -284,7 +500,7 @@ function PhaseCard({
   function handleRestart() {
     if (
       window.confirm(
-        `Restart ${plan.code}? The phase clock resets to ${formatDuration(plan.durationSeconds)} and its logs replay from the first packet.`,
+        `Reset ${plan.code}? The phase clock resets to ${formatDuration(plan.durationSeconds)} and clears all logs. Click Start when ready to begin.`,
       )
     ) {
       restartPhase(phaseId);
@@ -398,12 +614,11 @@ function PhaseCard({
         <button
           type="button"
           onClick={handleRestart}
-          disabled={status === "IDLE"}
-          title={`Restart ${plan.code} from the beginning`}
-          className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded border border-soc-cyan/40 bg-soc-cyan/10 px-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-soc-cyan transition-colors hover:bg-soc-cyan/20 disabled:cursor-not-allowed disabled:opacity-35"
+          title={`Reset ${plan.code} to full clock (then click Start)`}
+          className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded border border-soc-cyan/40 bg-soc-cyan/10 px-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-soc-cyan transition-colors hover:bg-soc-cyan/20"
         >
           <RotateCcw className="h-3 w-3" />
-          Restart
+          Reset
         </button>
       </div>
     </article>
@@ -416,6 +631,8 @@ export function OperationsView({ support }: { support: SupportConsoleController 
 
   return (
     <div className="space-y-3">
+      <WelcomeGateCard />
+
       <div className="grid gap-3 lg:grid-cols-[1.35fr_1fr]">
         <GlobalLockCard />
         <EngineCard support={support} />

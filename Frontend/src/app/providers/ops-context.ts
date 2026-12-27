@@ -7,10 +7,17 @@ import type {
   PlannedPhase,
 } from "@/features/ops/types";
 
+export interface WelcomeGateOptions {
+  startsAtMs?: number | null;
+  durationMinutes?: number | null;
+}
+
 export interface OpsContextValue {
   state: OpsState;
   activePhase: PlannedPhase;
   globalLocked: boolean;
+  /** True while the pre-event welcome page gate is actively holding participants. */
+  welcomeGateActive: boolean;
   /** True when the last ops hydrate/mutation reached the backend API. */
   backendSync: boolean;
   startPhase: (phaseId: number) => void;
@@ -19,6 +26,7 @@ export interface OpsContextValue {
   completePhase: (phaseId: number) => void;
   resetPhases: () => void;
   setGlobalLock: (locked: boolean) => void;
+  setWelcomeGate: (enabled: boolean, options?: WelcomeGateOptions) => void;
   blockParticipant: (participantId: string) => void;
   unblockParticipant: (participantId: string) => void;
   setParticipantMeta: (

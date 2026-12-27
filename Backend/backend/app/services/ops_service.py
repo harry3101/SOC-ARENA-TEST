@@ -44,6 +44,32 @@ def _default_phases(now: int | None = None) -> dict[str, dict[str, Any]]:
     }
 
 
+def _default_welcome_gate() -> dict[str, Any]:
+    return {
+        "enabled": False,
+        "startsAt": None,
+    }
+
+
+def _normalize_welcome_gate(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return _default_welcome_gate()
+    enabled = raw.get("enabled") is True
+    starts_at_raw = raw.get("startsAt", raw.get("starts_at"))
+    starts_at: int | None = None
+    if starts_at_raw is not None:
+        try:
+            parsed = int(float(starts_at_raw))
+            if parsed > 0:
+                starts_at = parsed
+        except (TypeError, ValueError):
+            starts_at = None
+    return {
+        "enabled": enabled,
+        "startsAt": starts_at,
+    }
+
+
 def _default_state(now: int | None = None) -> dict[str, Any]:
     stamp = now if now is not None else _now_ms()
     return {
@@ -53,6 +79,7 @@ def _default_state(now: int | None = None) -> dict[str, Any]:
         "activePhase": 1,
         "globalLocked": False,
         "lockedPhase": None,
+        "welcomeGate": _default_welcome_gate(),
         "phases": _default_phases(stamp),
         "participantOverrides": {},
     }
@@ -186,6 +213,9 @@ def _normalize_loaded(payload: dict[str, Any] | None) -> dict[str, Any]:
         "activePhase": active_phase_value,
         "globalLocked": global_locked,
         "lockedPhase": locked_phase_value,
+        "welcomeGate": _normalize_welcome_gate(
+            payload.get("welcomeGate") or payload.get("welcome_gate")
+        ),
         "phases": phases,
         "participantOverrides": overrides,
     }
@@ -409,6 +439,77 @@ def is_globally_locked(scenario_id: str = DEFAULT_SCENARIO_ID) -> bool:
     return bool(get_ops_state(scenario_id).get("globalLocked"))
 
 
+def welcome_gate_status(scenario_id: str = DEFAULT_SCENARIO_ID) -> dict[str, Any]:
+    """Return authoritative welcome-gate state & whether login is blocked."""
+    state = get_ops_state(scenario_id)
+    gate = _normalize_welcome_gate(state.get("welcomeGate"))
+    enabled = bool(gate["enabled"])
+    starts_at = gate["startsAt"]
+    now = _now_ms()
+    if enabled and starts_at is not None and now >= starts_at:
+        # Countdown elapsed — gate automatically opens.
+        return {
+            "enabled": False,
+            "active": False,
+            "startsAt": starts_at,
+            "remainingSeconds": 0,
+        }
+    remaining_seconds = (
+        max(0, int((starts_at - now + 999) // 1000))
+        if enabled and starts_at is not None
+        else None
+    )
+    return {
+        "enabled": enabled,
+        "active": enabled,
+        "startsAt": starts_at,
+        "remainingSeconds": remaining_seconds,
+    }
+
+
+def is_welcome_gate_active(scenario_id: str = DEFAULT_SCENARIO_ID) -> bool:
+    return bool(welcome_gate_status(scenario_id)["active"])
+
+
+async def set_welcome_gate(
+    scenario_id: str,
+    enabled: bool,
+    *,
+    starts_at_ms: int | None = None,
+    duration_minutes: float | None = None,
+) -> dict[str, Any]:
+    def updater(current: dict[str, Any]) -> dict[str, Any]:
+        if not enabled:
+            return {
+                **current,
+                "welcomeGate": {"enabled": False, "startsAt": None},
+            }
+        now = _now_ms()
+        resolved_starts_at: int | None = None
+        if starts_at_ms is not None and starts_at_ms > now:
+            resolved_starts_at = int(starts_at_ms)
+        elif duration_minutes is not None and duration_minutes > 0:
+            resolved_starts_at = int(now + round(duration_minutes * 60_000))
+        return {
+            **current,
+            "welcomeGate": {
+                "enabled": True,
+                "startsAt": resolved_starts_at,
+            },
+        }
+
+    return await _commit(
+        scenario_id,
+        updater,
+        action="ops.welcome.open" if enabled else "ops.welcome.close",
+        detail={
+            "enabled": enabled,
+            "startsAt": starts_at_ms,
+            "durationMinutes": duration_minutes,
+        },
+    )
+
+
 def is_participant_blocked(
     scenario_id: str, participant_id: str
 ) -> bool:
@@ -557,7 +658,7 @@ async def apply_phase_action(
         key = str(phase_id)
         runtime = phases[key]
 
-        if action in ("start", "resume", "restart"):
+        if action in ("start", "resume"):
             for other_id in PHASE_IDS:
                 other_key = str(other_id)
                 other = phases[other_key]
@@ -569,14 +670,29 @@ async def apply_phase_action(
                         ),
                         "updatedAt": now,
                     }
-            _set_phase_running(
-                phases, phase_id, now, restart=action == "restart"
-            )
+            _set_phase_running(phases, phase_id, now, restart=False)
             return {
                 **current,
                 "activePhase": phase_id,
                 "phases": phases,
                 "lockedPhase": phase_id if current.get("globalLocked") else None,
+            }
+
+        if action == "restart":
+            # Reset phase clock to full duration and return to IDLE so the
+            # operator explicitly clicks Start to begin streaming again.
+            phases[key] = {
+                "status": "IDLE",
+                "remainingSeconds": PHASE_DURATIONS[phase_id],
+                "updatedAt": now,
+            }
+            return {
+                **current,
+                "activePhase": phase_id,
+                "lockedPhase": None
+                if current.get("lockedPhase") == phase_id
+                else current.get("lockedPhase"),
+                "phases": phases,
             }
 
         if action == "pause":
@@ -626,14 +742,20 @@ async def apply_phase_action(
     try:
         from app.services.simulation_service import (
             can_resume_phase_simulation,
+            clear_visible_events,
             pause_phase_simulation,
             resume_phase_simulation,
             start_phase_simulation,
             stop_simulation,
         )
 
-        if action in ("start", "restart"):
+        if action == "start":
             await start_phase_simulation(scenario_id, phase_id)
+        elif action == "restart":
+            try:
+                await stop_simulation(scenario_id)
+            finally:
+                await clear_visible_events(scenario_id)
         elif action == "resume":
             if can_resume_phase_simulation(scenario_id, phase_id):
                 resume_phase_simulation(scenario_id)

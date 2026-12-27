@@ -84,6 +84,12 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const { state: opsState } = useOps();
   const activeOpsPhase = opsState.activePhase;
+  const activeOpsPhaseStatus =
+    opsState.phases[activeOpsPhase]?.status ?? "IDLE";
+  const activeOpsPhaseStatusRef = useRef(activeOpsPhaseStatus);
+  useEffect(() => {
+    activeOpsPhaseStatusRef.current = activeOpsPhaseStatus;
+  }, [activeOpsPhaseStatus]);
   const [participantId, setParticipantIdState] = useState<string>(
     () => session?.participantId ?? "",
   );
@@ -323,6 +329,17 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
 
   const ensureEvents = useCallback(
     async (force = false) => {
+      const isPhaseIdle = () => activeOpsPhaseStatusRef.current === "IDLE";
+      // Never show or fetch telemetry logs until Ops Command starts the phase.
+      if (isPhaseIdle()) {
+        liveEventIdsRef.current = new Set();
+        setEvents([]);
+        setEventsTotal(0);
+        setEventsError(null);
+        eventsStatusRef.current = "ready";
+        setEventsStatus("ready");
+        return;
+      }
       if (!force && eventsStatusRef.current === "ready") return;
       if (!force && eventsStatusRef.current === "loading") return;
 
@@ -331,6 +348,15 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       setEventsError(null);
       try {
         const next = await getEvents(SCENARIO_ID, force);
+        // Guard against an in-flight response arriving after admin clicked Reset.
+        if (isPhaseIdle()) {
+          liveEventIdsRef.current = new Set();
+          setEvents([]);
+          setEventsTotal(0);
+          eventsStatusRef.current = "ready";
+          setEventsStatus("ready");
+          return;
+        }
         liveEventIdsRef.current = new Set(next.events.map((event) => event.id));
         setEvents(next.events);
         setEventsTotal(next.total);
@@ -350,6 +376,8 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
 
   const appendLiveEvent = useCallback(
     (event: EventRecord) => {
+      // Hold telemetry completely empty until admin clicks Start.
+      if (activeOpsPhaseStatusRef.current === "IDLE") return;
       // Drop SSE frames from other ops phases so SIEM never mixes kill-chains.
       const eventPhase = phaseNumberFromId(event.phaseId);
       if (eventPhase != null && eventPhase !== activeOpsPhase) return;
@@ -366,20 +394,30 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     [activeOpsPhase],
   );
 
-  // When Ops switches phases, wipe prior phase telemetry before refetching.
+  // When Ops switches phases or toggles IDLE/RUNNING, keep telemetry empty
+  // while IDLE and only fetch/stream logs once admin clicks Start.
   useEffect(() => {
+    activeOpsPhaseStatusRef.current = activeOpsPhaseStatus;
+    if (activeOpsPhaseStatus === "IDLE") {
+      clearPhaseSubphaseCursors(activeOpsPhase);
+      liveEventIdsRef.current = new Set();
+      setEvents([]);
+      setEventsTotal(0);
+      eventsStatusRef.current = "ready";
+      setEventsStatus("ready");
+      setEventsError(null);
+      return;
+    }
     liveEventIdsRef.current = new Set();
     setEvents([]);
     setEventsTotal(0);
     eventsStatusRef.current = "idle";
     setEventsStatus("idle");
     void ensureEvents(true);
-  }, [activeOpsPhase, ensureEvents]);
+  }, [activeOpsPhase, activeOpsPhaseStatus, ensureEvents]);
 
   // v2.7 ordered subphase SSE stream (/api/stream/{phase_id}/{subphase_id})
   // with Last-Event-ID / last_event_id reconnect & deduplication via liveEventIdsRef.
-  const activeOpsPhaseStatus =
-    opsState.phases[activeOpsPhase]?.status ?? "IDLE";
   useSubphaseStream({
     enabled: Boolean(participantId && getAccessToken()),
     phaseNumber: activeOpsPhase,

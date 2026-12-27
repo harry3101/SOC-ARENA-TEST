@@ -32,6 +32,23 @@ export async function setOpsGlobalLock(
   return asOpsState(payload);
 }
 
+export async function setOpsWelcomeGate(
+  scenarioId: string,
+  enabled: boolean,
+  options?: {
+    startsAtMs?: number | null;
+    durationMinutes?: number | null;
+  },
+): Promise<OpsState> {
+  const payload = await apiPost<unknown>("/api/ops/welcome", {
+    scenario_id: scenarioId,
+    enabled,
+    starts_at_ms: options?.startsAtMs ?? null,
+    duration_minutes: options?.durationMinutes ?? null,
+  });
+  return asOpsState(payload);
+}
+
 export async function applyOpsPhaseAction(
   scenarioId: string,
   phaseId: number,

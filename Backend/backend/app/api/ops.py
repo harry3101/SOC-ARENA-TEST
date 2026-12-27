@@ -13,6 +13,7 @@ from app.services.ops_service import (
     reset_ops_state,
     set_global_lock,
     set_participant_block,
+    set_welcome_gate,
 )
 from app.services.scenario_service import scenario_directory
 
@@ -22,6 +23,13 @@ router = APIRouter(tags=["ops"])
 class OpsLockRequest(BaseModel):
     scenario_id: str = DEFAULT_SCENARIO_ID
     locked: bool
+
+
+class OpsWelcomeRequest(BaseModel):
+    scenario_id: str = DEFAULT_SCENARIO_ID
+    enabled: bool
+    starts_at_ms: int | None = None
+    duration_minutes: float | None = Field(default=None, ge=0, le=1440)
 
 
 class OpsPhaseRequest(BaseModel):
@@ -64,6 +72,17 @@ def read_ops_state(
 async def lock_ops(request: OpsLockRequest) -> dict[str, Any]:
     _ensure_scenario(request.scenario_id)
     return await set_global_lock(request.scenario_id, request.locked)
+
+
+@router.post("/ops/welcome")
+async def welcome_ops(request: OpsWelcomeRequest) -> dict[str, Any]:
+    _ensure_scenario(request.scenario_id)
+    return await set_welcome_gate(
+        request.scenario_id,
+        request.enabled,
+        starts_at_ms=request.starts_at_ms,
+        duration_minutes=request.duration_minutes,
+    )
 
 
 @router.post("/ops/phase")
