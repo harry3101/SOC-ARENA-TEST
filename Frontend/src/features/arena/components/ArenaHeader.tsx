@@ -45,7 +45,7 @@ export function ArenaHeader({
   onOpenMenu: () => void;
   onOpenTop10: () => void;
 }) {
-  const rankLabel = rank != null ? `#${String(rank).padStart(2, "0")}` : "—";
+  const rankLabel = rank != null ? `#${rank}` : "—";
   const isRunning = phaseStatus === "RUNNING";
 
   const watchStyle = {

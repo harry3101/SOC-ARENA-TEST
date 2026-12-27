@@ -96,24 +96,28 @@ export function buildArenaStandings(
     );
   });
 
-  // Standard competition rank strictly based on points.
-  let currentRank = 1;
+  // Sequential ranks (#1, #2, #3, ...) ordered strictly by live score descending,
+  // then completed questions, earliest submission timestamp, and display name.
   const ranked: LeaderboardEntry[] = eligible.map((entry, index) => {
-    if (index > 0 && entry.score < eligible[index - 1].score) {
-      currentRank = index + 1;
-    }
     const isSelf =
-      entry.isCurrentParticipant ||
-      entry.participantId.trim().toLowerCase() === normalizedSelf;
+      normalizedSelf.length > 0
+        ? entry.participantId.trim().toLowerCase() === normalizedSelf
+        : Boolean(entry.isCurrentParticipant);
     return {
       ...entry,
-      rank: currentRank,
+      rank: index + 1,
       isCurrentParticipant: isSelf,
     };
   });
 
   const current =
-    ranked.find((entry) => entry.isCurrentParticipant) ?? null;
+    ranked.find((entry) => entry.isCurrentParticipant) ??
+    liveEntries.find(
+      (entry) =>
+        normalizedSelf.length > 0 &&
+        entry.participantId.trim().toLowerCase() === normalizedSelf,
+    ) ??
+    null;
 
   return {
     ranked,

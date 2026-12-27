@@ -696,7 +696,7 @@ function PhaseCard({
   function handleRestart() {
     if (
       window.confirm(
-        `Reset ${plan.code}? The phase clock resets to ${formatDuration(plan.durationSeconds)} and clears all logs. Click Start when ready to begin.`,
+        `Reset ${plan.code}? This resets the phase clock to ${formatDuration(plan.durationSeconds)}, clears its logs, and deletes all participant answers and scores for ${plan.code}. Click Start when ready to begin.`,
       )
     ) {
       restartPhase(phaseId);
@@ -810,7 +810,7 @@ function PhaseCard({
         <button
           type="button"
           onClick={handleRestart}
-          title={`Reset ${plan.code} to full clock (then click Start)`}
+          title={`Reset ${plan.code} clock, logs, and all participant answers for this phase`}
           className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded border border-soc-cyan/40 bg-soc-cyan/10 px-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-soc-cyan transition-colors hover:bg-soc-cyan/20"
         >
           <RotateCcw className="h-3 w-3" />

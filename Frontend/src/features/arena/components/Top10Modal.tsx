@@ -6,7 +6,7 @@ import { formatNumber } from "@/lib/format";
 import type { LeaderboardEntry } from "@/types/api";
 
 function RankBadge({ rank }: { rank: number }) {
-  const formatted = `#${String(rank).padStart(2, "0")}`;
+  const formatted = `#${rank}`;
 
   if (rank === 1) {
     return (
@@ -139,9 +139,7 @@ export function Top10Modal({
                 Your Rank
               </p>
               <p className="truncate font-mono text-lg font-bold tabular-nums leading-tight text-soc-cyan">
-                {currentEntry
-                  ? `#${String(currentEntry.rank).padStart(2, "0")}`
-                  : "—"}
+                {currentEntry ? `#${currentEntry.rank}` : "—"}
                 <span className="ml-2 text-[11px] font-semibold text-soc-emerald">
                   {currentEntry
                     ? `${formatNumber(currentEntry.score)} PTS`
@@ -237,7 +235,7 @@ export function Top10Modal({
           </span>
           <span className="rounded-full border border-soc-cyan/30 bg-soc-cyan/10 px-2.5 py-0.5 font-bold tabular-nums text-soc-cyan">
             {currentEntry
-              ? `Rank #${String(currentEntry.rank).padStart(2, "0")} · ${formatNumber(currentEntry.score)} PTS`
+              ? `Rank #${currentEntry.rank} · ${formatNumber(currentEntry.score)} PTS`
               : "Unranked"}
           </span>
         </div>

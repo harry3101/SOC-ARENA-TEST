@@ -885,6 +885,33 @@ async def apply_phase_action(
                 await stop_simulation(scenario_id)
             finally:
                 await clear_visible_events(scenario_id)
+            # Clear all participants' answers, wrong attempts, and completions
+            # for this phase (both in-memory and Supabase), then notify clients.
+            from app.db.repository import arena_repository
+            from app.services.question_scoring import phase_number_for_question
+            from app.services.scenario_service import question_definitions
+            from app.services.state import state as arena_state
+
+            phase_qids = [
+                str(q["id"])
+                for q in question_definitions(scenario_id)
+                if phase_number_for_question(q) == phase_id
+                or str(q.get("id") or "").upper().startswith(f"P{phase_id:02d}-")
+            ]
+            if phase_qids:
+                arena_repository.reset_phase_progress(
+                    arena_state, scenario_id, phase_qids
+                )
+            await publish(
+                scenario_id,
+                "progress",
+                {
+                    "scenario_id": scenario_id,
+                    "phase_id": phase_id,
+                    "action": "phase_reset",
+                    "cleared_questions": len(phase_qids),
+                },
+            )
         elif action == "resume":
             if can_resume_phase_simulation(scenario_id, phase_id):
                 resume_phase_simulation(scenario_id)

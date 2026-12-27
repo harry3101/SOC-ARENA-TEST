@@ -333,6 +333,7 @@ class ArenaRepository:
     ) -> None:
         state.submissions[(scenario_id, participant_id)] = []
         state.completed[(scenario_id, participant_id)] = set()
+        state.optional_unlocked[(scenario_id, participant_id)] = set()
         if not supabase_enabled():
             return
         client = get_supabase()
@@ -351,6 +352,51 @@ class ArenaRepository:
             .eq("participant_id", participant_id)
             .execute()
         )
+
+    def reset_phase_progress(
+        self, state: Any, scenario_id: str, question_ids: list[str]
+    ) -> int:
+        """Clear all participants' answers/completions for one phase's questions."""
+        qset = {str(qid) for qid in question_ids if str(qid).strip()}
+        if not qset:
+            return 0
+        removed = 0
+        for key, history in list(state.submissions.items()):
+            if key[0] != scenario_id:
+                continue
+            before = len(history)
+            filtered = [row for row in history if str(row.get("question_id")) not in qset]
+            removed += before - len(filtered)
+            state.submissions[key] = filtered
+        for key, done in list(state.completed.items()):
+            if key[0] != scenario_id:
+                continue
+            state.completed[key] = {qid for qid in done if qid not in qset}
+        for key, unlocked in list(state.optional_unlocked.items()):
+            if key[0] != scenario_id:
+                continue
+            state.optional_unlocked[key] = {qid for qid in unlocked if qid not in qset}
+
+        if not supabase_enabled():
+            return removed
+        client = get_supabase()
+        assert client is not None
+        qlist = sorted(qset)
+        (
+            client.table("submissions")
+            .delete()
+            .eq("scenario_id", scenario_id)
+            .in_("question_id", qlist)
+            .execute()
+        )
+        (
+            client.table("completed_questions")
+            .delete()
+            .eq("scenario_id", scenario_id)
+            .in_("question_id", qlist)
+            .execute()
+        )
+        return removed
 
     def save_simulation_run(
         self,
