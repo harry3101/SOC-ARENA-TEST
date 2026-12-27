@@ -885,12 +885,24 @@ async def apply_phase_action(
                 await stop_simulation(scenario_id)
             finally:
                 await clear_visible_events(scenario_id)
-            # Clear all participants' answers, wrong attempts, and completions
-            # for this phase (both in-memory and Supabase), then notify clients.
+            # Save the current leaderboard snapshot BEFORE clearing answers so
+            # admins can download it anytime from Manage Team.
             from app.db.repository import arena_repository
+            from app.services.finish_report_service import record_final_standings
             from app.services.question_scoring import phase_number_for_question
             from app.services.scenario_service import question_definitions
             from app.services.state import state as arena_state
+
+            snapshot_file: str | None = None
+            try:
+                snap = record_final_standings(
+                    scenario_id,
+                    reason="reset",
+                    label=f"PHASE-{phase_id:02d}",
+                )
+                snapshot_file = snap.get("reportFile")
+            except Exception:
+                snapshot_file = None
 
             phase_qids = [
                 str(q["id"])
@@ -910,6 +922,7 @@ async def apply_phase_action(
                     "phase_id": phase_id,
                     "action": "phase_reset",
                     "cleared_questions": len(phase_qids),
+                    "snapshot_file": snapshot_file,
                 },
             )
         elif action == "resume":
@@ -939,13 +952,26 @@ async def reset_ops_state(scenario_id: str) -> dict[str, Any]:
         detail={},
     )
     try:
+        from app.db.repository import arena_repository
+        from app.services.finish_report_service import record_final_standings
         from app.services.simulation_service import (
             clear_visible_events,
             stop_simulation,
         )
+        from app.services.state import state as arena_state
 
+        try:
+            record_final_standings(scenario_id, reason="reset", label="ALL")
+        except Exception:
+            pass
         await stop_simulation(scenario_id)
         await clear_visible_events(scenario_id)
+        arena_repository.reset_all_progress(arena_state, scenario_id)
+        await publish(
+            scenario_id,
+            "progress",
+            {"scenario_id": scenario_id, "action": "full_reset"},
+        )
     except Exception:
         pass
     return result

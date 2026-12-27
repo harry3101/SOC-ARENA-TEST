@@ -21,7 +21,9 @@ from app.services.progress_service import get_progress
 from app.services.state import state
 
 EXPORTS_DIR = Path(__file__).resolve().parents[2] / "data" / "exports"
-_SAFE_FILENAME_RE = re.compile(r"^final_standings_[A-Za-z0-9._-]+\.(csv|json)$")
+_SAFE_FILENAME_RE = re.compile(
+    r"^(final|reset)_standings_[A-Za-z0-9._-]+\.(csv|json)$"
+)
 
 CSV_COLUMNS = (
     "rank",
@@ -81,12 +83,9 @@ def _sort_key(item: dict[str, Any]) -> tuple[Any, ...]:
     )
 
 
-def _assign_competition_ranks(rows: list[dict[str, Any]], field: str) -> None:
-    current_rank = 1
-    for index, row in enumerate(rows):
-        if index > 0 and int(row["score"]) < int(rows[index - 1]["score"]):
-            current_rank = index + 1
-        row[field] = current_rank
+def _assign_sequential_ranks(rows: list[dict[str, Any]], field: str) -> None:
+    for index, row in enumerate(rows, start=1):
+        row[field] = index
 
 
 def _safe_scenario_slug(scenario_id: str) -> str:
@@ -128,22 +127,37 @@ def build_final_standings_rows(scenario_id: str) -> list[dict[str, Any]]:
     active_rows = [
         r for r in rows if str(r.get("status") or "").lower() != "terminated"
     ]
-    _assign_competition_ranks(active_rows, "rank")
+    _assign_sequential_ranks(active_rows, "rank")
 
     invited_active = [r for r in active_rows if r["in_invited_roster"]]
-    _assign_competition_ranks(invited_active, "invited_rank")
+    _assign_sequential_ranks(invited_active, "invited_rank")
 
     return rows
 
 
-def record_final_standings(scenario_id: str) -> dict[str, Any]:
+def record_final_standings(
+    scenario_id: str,
+    *,
+    reason: str = "finish",
+    label: str | None = None,
+) -> dict[str, Any]:
     """Generate distinct timestamped CSV + JSON snapshots and return metadata."""
     EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
     now_utc = datetime.now(timezone.utc)
     stamp = now_utc.strftime("%Y%m%d_%H%M%S")
     millis = f"{int((time.time() % 1) * 1000):03d}"
     slug = _safe_scenario_slug(scenario_id)
-    stem = f"final_standings_{slug}_{stamp}_{millis}"
+    prefix = "reset_standings" if reason == "reset" else "final_standings"
+    clean_label = (
+        re.sub(r"[^A-Za-z0-9_-]+", "_", label.strip().upper())
+        if label and label.strip()
+        else ""
+    )
+    stem = (
+        f"{prefix}_{slug}_{clean_label}_{stamp}_{millis}"
+        if clean_label
+        else f"{prefix}_{slug}_{stamp}_{millis}"
+    )
     csv_name = f"{stem}.csv"
     json_name = f"{stem}.json"
     csv_path = EXPORTS_DIR / csv_name
@@ -160,6 +174,8 @@ def record_final_standings(scenario_id: str) -> dict[str, Any]:
 
     json_payload = {
         "scenario_id": scenario_id,
+        "kind": "reset" if reason == "reset" else "finish",
+        "label": clean_label or ("RESET" if reason == "reset" else "FINAL"),
         "finished_at": finished_iso,
         "participant_count": len(rows),
         "csv_file": csv_name,
@@ -170,6 +186,8 @@ def record_final_standings(scenario_id: str) -> dict[str, Any]:
     return {
         "reportFile": csv_name,
         "jsonFile": json_name,
+        "kind": json_payload["kind"],
+        "label": json_payload["label"],
         "participantCount": len(rows),
         "finishedAtIso": finished_iso,
     }
@@ -190,10 +208,11 @@ def resolve_finish_report_path(filename: str) -> Path:
 def list_finish_reports(scenario_id: str | None = None) -> list[dict[str, Any]]:
     if not EXPORTS_DIR.exists():
         return []
-    slug_prefix = (
-        f"final_standings_{_safe_scenario_slug(scenario_id)}_"
-        if scenario_id
-        else "final_standings_"
+    slug = _safe_scenario_slug(scenario_id) if scenario_id else ""
+    allowed_prefixes = (
+        (f"final_standings_{slug}_", f"reset_standings_{slug}_")
+        if slug
+        else ("final_standings_", "reset_standings_")
     )
     items: list[dict[str, Any]] = []
     for path in EXPORTS_DIR.iterdir():
@@ -201,23 +220,33 @@ def list_finish_reports(scenario_id: str | None = None) -> list[dict[str, Any]]:
             continue
         if not _SAFE_FILENAME_RE.match(path.name):
             continue
-        if not path.name.startswith(slug_prefix):
+        if not path.name.startswith(allowed_prefixes):
             continue
         stat = path.stat()
         ext = path.suffix.lstrip(".").lower()
+        kind = "reset" if path.name.startswith("reset_standings_") else "finish"
+        label = "RESET" if kind == "reset" else "FINAL"
+        match_phase = re.search(r"_(PHASE-\d+|ALL)_", path.name)
+        if match_phase:
+            label = match_phase.group(1)
         participant_count: int | None = None
-        if ext == "json":
+        meta_path = path.with_suffix(".json")
+        if meta_path.is_file():
             try:
-                data = json.loads(path.read_text(encoding="utf-8"))
+                data = json.loads(meta_path.read_text(encoding="utf-8"))
                 count = data.get("participant_count")
                 if isinstance(count, int):
                     participant_count = count
+                if isinstance(data.get("label"), str) and data["label"].strip():
+                    label = data["label"].strip()
             except Exception:
                 participant_count = None
         items.append(
             {
                 "filename": path.name,
                 "format": ext,
+                "kind": kind,
+                "label": label,
                 "sizeBytes": stat.st_size,
                 "createdAt": int(stat.st_mtime * 1000),
                 "participantCount": participant_count,

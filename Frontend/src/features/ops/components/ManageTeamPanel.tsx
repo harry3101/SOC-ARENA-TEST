@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   Ban,
   CheckCircle2,
+  Download,
+  FileSpreadsheet,
   Mail,
+  RefreshCw,
   ShieldCheck,
   UserCheck,
   UserPlus,
@@ -11,6 +14,12 @@ import {
 } from "lucide-react";
 
 import { useAdminTeam } from "@/features/ops/hooks/useAdminTeam";
+import {
+  fetchFinishReports,
+  getFinishReportDownloadUrl,
+  type FinishReportItem,
+} from "@/features/ops/services/opsService";
+import { SCENARIO_ID } from "@/lib/config";
 import type {
   AdminRole,
   AdminTeamMemberInput,
@@ -37,6 +46,140 @@ const ROLES: Array<{ value: AdminRole; label: string; className: string }> = [
 
 function roleMeta(role: AdminRole) {
   return ROLES.find((item) => item.value === role) ?? ROLES[0];
+}
+
+function SavedLeaderboardReports() {
+  const [reports, setReports] = useState<FinishReportItem[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const loadReports = useCallback(async () => {
+    setLoading(true);
+    try {
+      const items = await fetchFinishReports(SCENARIO_ID);
+      setReports(items.filter((item) => item.format === "csv"));
+    } catch {
+      // Leave current list visible if API is briefly unreachable.
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadReports();
+  }, [loadReports]);
+
+  function formatReportTime(ms: number): string {
+    return new Intl.DateTimeFormat("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true,
+      timeZone: "Asia/Kolkata",
+    }).format(new Date(ms));
+  }
+
+  return (
+    <section
+      className="soc-panel overflow-hidden"
+      aria-label="Saved leaderboard CSV files"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-soc-border bg-soc-bg/45 px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <FileSpreadsheet className="h-4 w-4 text-soc-emerald" />
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-soc-emerald">
+              Leaderboard snapshots
+            </p>
+            <p className="text-[10px] uppercase tracking-[0.1em] text-soc-dim">
+              {reports.length} saved CSV {reports.length === 1 ? "file" : "files"} (auto-saved on Reset &amp; Finish)
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void loadReports()}
+          disabled={loading}
+          className="inline-flex h-7 items-center gap-1.5 rounded border border-soc-cyan/35 bg-soc-cyan/10 px-2.5 font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-soc-cyan transition-colors hover:bg-soc-cyan/20 disabled:opacity-50"
+        >
+          <RefreshCw className={cn("h-3 w-3", loading && "animate-spin")} />
+          Refresh
+        </button>
+      </div>
+
+      {reports.length === 0 ? (
+        <p className="px-4 py-6 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-soc-dim">
+          No leaderboard CSV snapshots saved yet. Clicking Reset or Finish in Operations automatically saves one here.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[700px] text-left font-mono text-xs">
+            <thead className="bg-soc-panel-2 text-[9px] uppercase tracking-[0.12em] text-soc-dim">
+              <tr className="border-b border-soc-border">
+                <th className="px-3 py-2 font-semibold">Type</th>
+                <th className="px-3 py-2 font-semibold">CSV File</th>
+                <th className="px-3 py-2 font-semibold">Saved (IST)</th>
+                <th className="px-3 py-2 text-right font-semibold">Participants</th>
+                <th className="px-3 py-2 text-right font-semibold">Size</th>
+                <th className="px-3 py-2 text-right font-semibold">Download</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reports.map((item) => {
+                const isReset =
+                  item.kind === "reset" || item.filename.startsWith("reset_");
+                return (
+                  <tr
+                    key={item.filename}
+                    className="border-b border-soc-border-soft/70 transition-colors hover:bg-white/[0.025]"
+                  >
+                    <td className="px-3 py-2">
+                      <span
+                        className={cn(
+                          "inline-flex rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]",
+                          isReset
+                            ? "border-soc-amber/40 bg-soc-amber/10 text-soc-amber"
+                            : "border-soc-emerald/40 bg-soc-emerald/10 text-soc-emerald",
+                        )}
+                      >
+                        {isReset
+                          ? `RESET · ${item.label || "PHASE"}`
+                          : "FINISH"}
+                      </span>
+                    </td>
+                    <td className="max-w-[20rem] truncate px-3 py-2 text-[10px] text-soc-text">
+                      {item.filename}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2 text-[10px] text-soc-muted">
+                      {formatReportTime(item.createdAt)}
+                    </td>
+                    <td className="px-3 py-2 text-right text-[10px] tabular-nums text-soc-text">
+                      {item.participantCount ?? "—"}
+                    </td>
+                    <td className="px-3 py-2 text-right text-[10px] tabular-nums text-soc-dim">
+                      {Math.max(1, Math.round(item.sizeBytes / 1024))} KB
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      <a
+                        href={getFinishReportDownloadUrl(item.filename)}
+                        download={item.filename}
+                        className="inline-flex h-6 items-center gap-1 rounded border border-soc-cyan/40 bg-soc-cyan/15 px-2.5 text-[9px] font-bold uppercase tracking-[0.08em] text-soc-cyan transition-colors hover:bg-soc-cyan/25"
+                      >
+                        <Download className="h-3 w-3" />
+                        CSV
+                      </a>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
 }
 
 export function ManageTeamPanel() {
@@ -355,6 +498,8 @@ export function ManageTeamPanel() {
           </p>
         ) : null}
       </section>
+
+      <SavedLeaderboardReports />
 
       <p className="flex items-start gap-2 rounded-lg border border-soc-border-soft bg-soc-panel/60 px-3 py-2 font-mono text-[9px] leading-4 text-soc-dim">
         <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-soc-cyan" />

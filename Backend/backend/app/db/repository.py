@@ -398,6 +398,39 @@ class ArenaRepository:
         )
         return removed
 
+    def reset_all_progress(self, state: Any, scenario_id: str) -> int:
+        """Clear all participants' answers, completions, and scores for a scenario."""
+        removed = 0
+        for key, history in list(state.submissions.items()):
+            if key[0] != scenario_id:
+                continue
+            removed += len(history)
+            state.submissions[key] = []
+        for key in list(state.completed.keys()):
+            if key[0] == scenario_id:
+                state.completed[key] = set()
+        for key in list(state.optional_unlocked.keys()):
+            if key[0] == scenario_id:
+                state.optional_unlocked[key] = set()
+
+        if not supabase_enabled():
+            return removed
+        client = get_supabase()
+        assert client is not None
+        (
+            client.table("submissions")
+            .delete()
+            .eq("scenario_id", scenario_id)
+            .execute()
+        )
+        (
+            client.table("completed_questions")
+            .delete()
+            .eq("scenario_id", scenario_id)
+            .execute()
+        )
+        return removed
+
     def save_simulation_run(
         self,
         *,

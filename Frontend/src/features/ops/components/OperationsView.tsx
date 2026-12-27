@@ -696,7 +696,7 @@ function PhaseCard({
   function handleRestart() {
     if (
       window.confirm(
-        `Reset ${plan.code}? This resets the phase clock to ${formatDuration(plan.durationSeconds)}, clears its logs, and deletes all participant answers and scores for ${plan.code}. Click Start when ready to begin.`,
+        `Reset ${plan.code}? The current leaderboard will be saved as a downloadable CSV in Manage Team, then the phase clock resets to ${formatDuration(plan.durationSeconds)}, logs clear, and all participant answers and leaderboard scores for ${plan.code} reset.`,
       )
     ) {
       restartPhase(phaseId);

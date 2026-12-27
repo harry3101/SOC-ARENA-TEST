@@ -5,6 +5,8 @@ import type { OpsState } from "@/features/ops/types";
 export interface FinishReportItem {
   filename: string;
   format: string;
+  kind?: "finish" | "reset";
+  label?: string;
   sizeBytes: number;
   createdAt: number;
   participantCount: number | null;
