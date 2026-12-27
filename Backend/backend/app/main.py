@@ -84,6 +84,18 @@ async def lifespan(_app: FastAPI):
             logger.warning(
                 "Hydrated ops state from Supabase | scenarios=%s", loaded_ops
             )
+            try:
+                from app.services.simulation_service import restore_visible_events_snapshot
+
+                restored = restore_visible_events_snapshot(DEFAULT_SCENARIO_ID)
+                if restored:
+                    logger.warning(
+                        "Restored visible telemetry snapshot | scenario=%s events=%s",
+                        DEFAULT_SCENARIO_ID,
+                        restored,
+                    )
+            except Exception:
+                logger.exception("Failed to restore visible events snapshot")
         else:
             logger.warning(
                 "Supabase not configured — ops uses in-memory state "

@@ -32,7 +32,6 @@ import { getScenario } from "@/features/dashboard/services/scenarioService";
 import { getLeaderboard } from "@/features/leaderboard/services/leaderboardService";
 import {
   clearPhaseSubphaseCursors,
-  useSubphaseStream,
 } from "@/features/arena/hooks/useSubphaseStream";
 import {
   getSimulation,
@@ -62,11 +61,65 @@ function eventTimestamp(event: EventRecord): number {
 }
 
 function compareEvents(left: EventRecord, right: EventRecord): number {
-  const timeDifference = eventTimestamp(left) - eventTimestamp(right);
-  if (timeDifference !== 0) return timeDifference;
   const sequenceDifference = (left.sequence ?? 0) - (right.sequence ?? 0);
   if (sequenceDifference !== 0) return sequenceDifference;
+  const timeDifference = eventTimestamp(left) - eventTimestamp(right);
+  if (timeDifference !== 0) return timeDifference;
   return left.id.localeCompare(right.id);
+}
+
+const LOGS_STORAGE_PREFIX = "soc-arena.telemetry-cache";
+
+function logsCacheKey(phaseNumber: number): string {
+  return `${LOGS_STORAGE_PREFIX}.${SCENARIO_ID}.phase-${phaseNumber}`;
+}
+
+function readCachedPhaseLogs(phaseNumber: number): EventRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(logsCacheKey(phaseNumber));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as EventRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeCachedPhaseLogs(phaseNumber: number, logs: EventRecord[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    // Keep cache compact and durable across refreshes / offline drops.
+    window.localStorage.setItem(
+      logsCacheKey(phaseNumber),
+      JSON.stringify(logs.slice(-500)),
+    );
+  } catch {
+    // Ignore storage quota / private-mode failures.
+  }
+}
+
+function clearCachedPhaseLogs(phaseNumber: number): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(logsCacheKey(phaseNumber));
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+function mergeEvents(
+  existing: EventRecord[],
+  incoming: EventRecord[],
+): EventRecord[] {
+  const byId = new Map<string, EventRecord>();
+  for (const ev of existing) {
+    if (ev?.id) byId.set(ev.id, ev);
+  }
+  for (const ev of incoming) {
+    if (ev?.id) byId.set(ev.id, ev);
+  }
+  return Array.from(byId.values()).sort(compareEvents);
 }
 
 export const DEFAULT_PARTICIPANT_ID = "";
@@ -332,6 +385,7 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       const isPhaseIdle = () => activeOpsPhaseStatusRef.current === "IDLE";
       // Never show or fetch telemetry logs until Ops Command starts the phase.
       if (isPhaseIdle()) {
+        clearCachedPhaseLogs(activeOpsPhase);
         liveEventIdsRef.current = new Set();
         setEvents([]);
         setEventsTotal(0);
@@ -344,12 +398,13 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       if (!force && eventsStatusRef.current === "loading") return;
 
       eventsStatusRef.current = "loading";
-      setEventsStatus("loading");
+      setEventsStatus((current) => (current === "ready" ? current : "loading"));
       setEventsError(null);
       try {
         const next = await getEvents(SCENARIO_ID, force);
         // Guard against an in-flight response arriving after admin clicked Reset.
         if (isPhaseIdle()) {
+          clearCachedPhaseLogs(activeOpsPhase);
           liveEventIdsRef.current = new Set();
           setEvents([]);
           setEventsTotal(0);
@@ -357,9 +412,22 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
           setEventsStatus("ready");
           return;
         }
-        liveEventIdsRef.current = new Set(next.events.map((event) => event.id));
-        setEvents(next.events);
-        setEventsTotal(next.total);
+        // Merge with existing/cached logs so a refresh, offline drop, or server
+        // hiccup NEVER makes already-received telemetry disappear until Reset.
+        const phaseIncoming = next.events.filter((event) => {
+          const eventPhase = phaseNumberFromId(event.phaseId);
+          return eventPhase == null || eventPhase === activeOpsPhase;
+        });
+        setEvents((current) => {
+          const merged = mergeEvents(
+            current.length > 0 ? current : readCachedPhaseLogs(activeOpsPhase),
+            phaseIncoming,
+          );
+          liveEventIdsRef.current = new Set(merged.map((event) => event.id));
+          setEventsTotal(merged.length);
+          writeCachedPhaseLogs(activeOpsPhase, merged);
+          return merged;
+        });
         setEventsStatus("ready");
         eventsStatusRef.current = "ready";
         setLastSyncedAt(new Date());
@@ -367,11 +435,21 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         markConnectionFailure(error);
         setEventsError(errorMessage(error));
-        setEventsStatus("error");
-        eventsStatusRef.current = "error";
+        // Keep already-cached logs visible while offline / reconnecting.
+        setEvents((current) => {
+          if (current.length > 0) return current;
+          const cached = readCachedPhaseLogs(activeOpsPhase);
+          if (cached.length > 0) {
+            liveEventIdsRef.current = new Set(cached.map((e) => e.id));
+            setEventsTotal(cached.length);
+          }
+          return cached;
+        });
+        setEventsStatus((current) => (current === "ready" ? current : "ready"));
+        eventsStatusRef.current = "ready";
       }
     },
-    [markConnectionFailure, markOnline],
+    [activeOpsPhase, markConnectionFailure, markOnline],
   );
 
   const appendLiveEvent = useCallback(
@@ -383,8 +461,12 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       if (eventPhase != null && eventPhase !== activeOpsPhase) return;
       if (liveEventIdsRef.current.has(event.id)) return;
       liveEventIdsRef.current.add(event.id);
-      setEvents((current) => [...current, event].sort(compareEvents));
-      setEventsTotal((total) => total + 1);
+      setEvents((current) => {
+        const next = mergeEvents(current, [event]);
+        setEventsTotal(next.length);
+        writeCachedPhaseLogs(activeOpsPhase, next);
+        return next;
+      });
       if (eventsStatusRef.current !== "ready") {
         eventsStatusRef.current = "ready";
         setEventsStatus("ready");
@@ -394,12 +476,17 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     [activeOpsPhase],
   );
 
-  // When Ops switches phases or toggles IDLE/RUNNING, keep telemetry empty
-  // while IDLE and only fetch/stream logs once admin clicks Start.
+  // Persist logs across refreshes/offline/pause/reconnect. Clear ONLY when
+  // Ops Command resets the phase back to IDLE (or switches to a new phase).
+  const prevOpsPhaseRef = useRef<number>(activeOpsPhase);
   useEffect(() => {
     activeOpsPhaseStatusRef.current = activeOpsPhaseStatus;
+    const phaseChanged = prevOpsPhaseRef.current !== activeOpsPhase;
+    prevOpsPhaseRef.current = activeOpsPhase;
+
     if (activeOpsPhaseStatus === "IDLE") {
       clearPhaseSubphaseCursors(activeOpsPhase);
+      clearCachedPhaseLogs(activeOpsPhase);
       liveEventIdsRef.current = new Set();
       setEvents([]);
       setEventsTotal(0);
@@ -408,22 +495,18 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       setEventsError(null);
       return;
     }
-    liveEventIdsRef.current = new Set();
-    setEvents([]);
-    setEventsTotal(0);
-    eventsStatusRef.current = "idle";
-    setEventsStatus("idle");
+
+    // Hydrate cached logs immediately so refresh/offline never flashes empty.
+    const cached = readCachedPhaseLogs(activeOpsPhase);
+    if (phaseChanged || liveEventIdsRef.current.size === 0) {
+      liveEventIdsRef.current = new Set(cached.map((event) => event.id));
+      setEvents(cached);
+      setEventsTotal(cached.length);
+      eventsStatusRef.current = cached.length > 0 ? "ready" : "idle";
+      setEventsStatus(cached.length > 0 ? "ready" : "idle");
+    }
     void ensureEvents(true);
   }, [activeOpsPhase, activeOpsPhaseStatus, ensureEvents]);
-
-  // v2.7 ordered subphase SSE stream (/api/stream/{phase_id}/{subphase_id})
-  // with Last-Event-ID / last_event_id reconnect & deduplication via liveEventIdsRef.
-  useSubphaseStream({
-    enabled: Boolean(participantId && getAccessToken()),
-    phaseNumber: activeOpsPhase,
-    phaseStatus: activeOpsPhaseStatus,
-    onEvent: appendLiveEvent,
-  });
 
   const loadHints = useCallback(
     async (questionId: string, force = false) => {
@@ -609,15 +692,14 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
         previousRunIdRef.current = parsed.runId;
         applySimulation(parsed);
         markOnline();
-        if (runChanged && parsed.status === "running") {
-          clearPhaseSubphaseCursors(activeOpsPhase);
-          liveEventIdsRef.current = new Set();
-          setEvents([]);
-          setEventsTotal(0);
-          eventsStatusRef.current = "idle";
-          setEventsStatus("idle");
+        // Never wipe already-received logs on reconnect/run change; only merge
+        // newly revealed server events (Reset clears logs via IDLE status).
+        if (
+          runChanged &&
+          parsed.status === "running" &&
+          activeOpsPhaseStatusRef.current !== "IDLE"
+        ) {
           void ensureEvents(true);
-          void loadLeaderboard(true);
         }
       } catch {
         // Malformed stream frames are ignored; REST polling remains available.
@@ -635,14 +717,51 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    source.addEventListener("progress", () => {
-      void loadProgress(true);
-      void loadQuestions(true, true);
-      void loadLeaderboard(true);
+    // Debounce + jitter progress refreshes so concurrent submissions from
+    // dozens/hundreds of participants never create a request storm.
+    let leaderboardTimer: number | null = null;
+    let selfTimer: number | null = null;
+    source.addEventListener("progress", (rawEvent) => {
+      const message = rawEvent as MessageEvent<string>;
+      let payload: Record<string, unknown> = {};
+      try {
+        payload = JSON.parse(message.data) as Record<string, unknown>;
+      } catch {
+        payload = {};
+      }
+      const action = typeof payload.action === "string" ? payload.action : "";
+      const targetPid =
+        typeof payload.participant_id === "string"
+          ? payload.participant_id.trim().toLowerCase()
+          : "";
+      const isGlobalReset =
+        action === "phase_reset" || action === "full_reset" || !targetPid;
+      const isSelf = targetPid === participantId.trim().toLowerCase();
+
+      if (isGlobalReset || isSelf) {
+        if (selfTimer !== null) window.clearTimeout(selfTimer);
+        selfTimer = window.setTimeout(() => {
+          selfTimer = null;
+          void loadProgress(true);
+          void loadQuestions(true, true);
+        }, isGlobalReset ? 250 + Math.floor(Math.random() * 600) : 150);
+      }
+
+      if (leaderboardTimer === null) {
+        const jitterMs = isGlobalReset
+          ? 300 + Math.floor(Math.random() * 700)
+          : 2_000 + Math.floor(Math.random() * 2_000);
+        leaderboardTimer = window.setTimeout(() => {
+          leaderboardTimer = null;
+          void loadLeaderboard(true);
+        }, jitterMs);
+      }
     });
 
     return () => {
       disposed = true;
+      if (leaderboardTimer !== null) window.clearTimeout(leaderboardTimer);
+      if (selfTimer !== null) window.clearTimeout(selfTimer);
       source.close();
     };
   }, [
@@ -657,26 +776,34 @@ export function ArenaProvider({ children }: { children: ReactNode }) {
     participantId,
   ]);
 
-  // Light simulation clock sync. When SSE is healthy, poll slowly so ~500
-  // concurrent tabs do not stampede /api/simulation/status.
+  // Light simulation clock sync with jitter so concurrent tabs never stampede.
   useEffect(() => {
-    const intervalMs = streamStatus === "open" ? 20_000 : 8_000;
+    const baseMs = streamStatus === "open" ? 30_000 : 18_000;
+    const intervalMs = baseMs + Math.floor(Math.random() * 6_000);
     const timer = window.setInterval(() => {
+      if (document.hidden || (typeof navigator !== "undefined" && !navigator.onLine)) {
+        return;
+      }
       void loadSimulation(true);
     }, intervalMs);
     return () => window.clearInterval(timer);
   }, [loadSimulation, streamStatus]);
 
-  // Fallback polling when the live stream is not open. This keeps progress,
-  // leaderboard, questions, and events usable on networks that block SSE.
+  // Jittered fallback polling only while SSE is disconnected (never wipes logs).
   useEffect(() => {
     if (streamStatus === "open") return;
+    const intervalMs = 22_000 + Math.floor(Math.random() * 8_000);
     const timer = window.setInterval(() => {
+      if (document.hidden || (typeof navigator !== "undefined" && !navigator.onLine)) {
+        return;
+      }
       void loadProgress(true);
       void loadQuestions(true, true);
       void loadLeaderboard(true);
-      void ensureEvents(true);
-    }, 12_000);
+      if (activeOpsPhaseStatusRef.current !== "IDLE") {
+        void ensureEvents(true);
+      }
+    }, intervalMs);
     return () => window.clearInterval(timer);
   }, [
     ensureEvents,

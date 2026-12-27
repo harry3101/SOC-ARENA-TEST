@@ -271,6 +271,76 @@ def evaluator_event_data(scenario_id: str) -> list[dict[str, Any]]:
     return [_normalize_eval_log(event) for event in slim]
 
 
+# Lightweight local snapshot of emitted live logs so a transient restart
+# never erases telemetry until Operations Command clicks Reset.
+_VISIBLE_EVENTS_DIR = Path(__file__).resolve().parents[2] / "data" / "runtime"
+_snapshot_written_at: dict[str, float] = {}
+
+
+def _visible_events_snapshot_path(scenario_id: str) -> Path:
+    safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in scenario_id)
+    return _VISIBLE_EVENTS_DIR / f"visible_events_{safe}.json"
+
+
+def _save_visible_events_snapshot(
+    scenario_id: str, phase_number: int | None, *, force: bool = False
+) -> None:
+    now = time.monotonic()
+    if not force and (now - _snapshot_written_at.get(scenario_id, 0.0)) < 2.0:
+        return
+    try:
+        _VISIBLE_EVENTS_DIR.mkdir(parents=True, exist_ok=True)
+        path = _visible_events_snapshot_path(scenario_id)
+        payload = {
+            "scenario_id": scenario_id,
+            "phase_number": phase_number,
+            "events": state.visible_events.get(scenario_id) or [],
+            "arrivals": state.event_arrivals.get(scenario_id) or [],
+        }
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(path)
+        _snapshot_written_at[scenario_id] = now
+    except Exception:
+        pass
+
+
+def _delete_visible_events_snapshot(scenario_id: str) -> None:
+    try:
+        path = _visible_events_snapshot_path(scenario_id)
+        if path.exists():
+            path.unlink()
+    except Exception:
+        pass
+
+
+def restore_visible_events_snapshot(scenario_id: str = DEFAULT_SCENARIO_ID) -> int:
+    """Restore emitted live logs after a restart if the active phase is not IDLE."""
+    from app.services.ops_service import get_ops_state
+
+    ops = get_ops_state(scenario_id)
+    active_phase = int(ops.get("activePhase") or 1)
+    phase_meta = (ops.get("phases") or {}).get(str(active_phase)) or {}
+    if str(phase_meta.get("status") or "IDLE").upper() == "IDLE":
+        return 0
+    path = _visible_events_snapshot_path(scenario_id)
+    if not path.is_file():
+        return 0
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        saved_phase = payload.get("phase_number")
+        if saved_phase is not None and int(saved_phase) != active_phase:
+            return 0
+        events = payload.get("events") or []
+        if not isinstance(events, list) or not events:
+            return 0
+        state.visible_events[scenario_id] = events
+        state.event_arrivals[scenario_id] = list(payload.get("arrivals") or [])
+        return len(events)
+    except Exception:
+        return 0
+
+
 def events_for_api(scenario_id: str) -> list[dict[str, Any]]:
     """Return only logs revealed by the live phase replay for the active ops phase.
 
@@ -921,6 +991,7 @@ async def _replay(runtime: SimulationRuntime) -> None:
     # Fresh phase start: only show this phase's revealed logs.
     state.visible_events[scenario_id] = []
     state.event_arrivals[scenario_id] = []
+    _delete_visible_events_snapshot(scenario_id)
     previous_offset = 0.0
     try:
         total = len(phase_events)
@@ -990,6 +1061,7 @@ async def _replay(runtime: SimulationRuntime) -> None:
             event["sequence"] = index + 1
             state.visible_events[scenario_id].append(event)
             state.event_arrivals[scenario_id].append(iso_now())
+            _save_visible_events_snapshot(scenario_id, runtime.phase_number)
             # Always stream the concrete log line; throttle bulky status frames.
             await publish(scenario_id, "event", event)
             is_last = index + 1 >= total
@@ -1105,7 +1177,20 @@ def _replay_duration_for_phase(
 async def start_phase_simulation(
     scenario_id: str, phase_number: int
 ) -> dict[str, Any]:
-    """Ops Command start: replay one phase from Initial Access at 0%."""
+    """Ops Command start: start one phase replay without wiping an active/completed run."""
+    existing = _runtimes.get(scenario_id)
+    if existing is not None and existing.phase_number == phase_number:
+        if existing.status == "running":
+            # Never restart logs from 0% if this phase is already running;
+            # just unpause if paused (idempotent against double-clicks/retries).
+            existing.paused = False
+            await _emit_simulation(scenario_id, force=True)
+            return simulation_status(scenario_id)
+        if existing.status == "completed" and (
+            state.visible_events.get(scenario_id) or []
+        ):
+            return simulation_status(scenario_id)
+
     plan = await asyncio.to_thread(
         _build_phase_plan, scenario_id, phase_number=phase_number
     )
@@ -1147,6 +1232,7 @@ def can_resume_phase_simulation(
 async def clear_visible_events(scenario_id: str = DEFAULT_SCENARIO_ID) -> None:
     state.visible_events[scenario_id] = []
     state.event_arrivals[scenario_id] = []
+    _delete_visible_events_snapshot(scenario_id)
     _invalidate_simulation_status(scenario_id)
     await _emit_simulation(scenario_id, force=True)
 

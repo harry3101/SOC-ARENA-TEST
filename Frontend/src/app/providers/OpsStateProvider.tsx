@@ -418,10 +418,15 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
     return () => source.close();
   }, [adoptAuthoritative, scenarioId]);
 
-  // Poll as a safety net. Stay light when SSE is healthy so hundreds of
-  // arena/ops tabs do not hammer /api/ops/state.
+  // Poll as a jittered safety net. Skip when hidden/offline so concurrent
+  // tabs do not stampede /api/ops/state under heavy load.
   useEffect(() => {
+    const baseMs = backendSync ? 25_000 : 12_000;
+    const intervalMs = baseMs + Math.floor(Math.random() * 6_000);
     const timer = window.setInterval(() => {
+      if (document.hidden || (typeof navigator !== "undefined" && !navigator.onLine)) {
+        return;
+      }
       void fetchOpsState(scenarioId)
         .then((remote) => {
           adoptAuthoritative(remote);
@@ -430,7 +435,7 @@ export function OpsStateProvider({ children }: { children: ReactNode }) {
         .catch(() => {
           setBackendSync(false);
         });
-    }, backendSync ? 12_000 : 5_000);
+    }, intervalMs);
     return () => window.clearInterval(timer);
   }, [adoptAuthoritative, backendSync, scenarioId]);
 
