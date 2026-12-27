@@ -984,14 +984,44 @@ def integrate_soc_ids() -> None:
 
     config_src = sim_dir / "scenario_config.json"
     answers_src = NAGASAI / "scenarios" / "SOC-IDS-001" / "answers.json"
+    # Preserve authoritative v2.3 40-question SOC-IDS-001 package if already present
+    # so deployment builds (Render / Docker) never overwrite 40Q files back to legacy 25Q.
+    preserve_v23 = False
+    existing_q_path = story_dir / "questions.json"
+    existing_a_path = story_dir / "answers.json"
+    if existing_q_path.is_file() and existing_a_path.is_file():
+        try:
+            existing_q = _read_json(existing_q_path)
+            existing_a_raw = _read_json(existing_a_path)
+            existing_a = (
+                existing_a_raw.get("questions")
+                if isinstance(existing_a_raw, dict)
+                else existing_a_raw
+            )
+            if (
+                isinstance(existing_q, list)
+                and len(existing_q) >= 40
+                and isinstance(existing_a, list)
+                and len(existing_a) >= 40
+            ):
+                preserve_v23 = True
+        except Exception:
+            preserve_v23 = False
+
     # Team folders are read-only inputs; only Backend/backend is written.
-    _write_json(story_dir / "scenario.json", scenario)
-    _write_json(story_dir / "questions.json", questions)
-    _write_json(story_dir / "hints.json", hints)
-    if selectors:
-        _write_json(story_dir / "evidence_selectors.json", selectors)
-    if answers_src.is_file():
-        shutil.copy2(answers_src, story_dir / "answers.json")
+    if preserve_v23:
+        print(
+            "[preserve] Keeping existing v2.3 40-question SOC-IDS-001 "
+            "questions.json, answers.json, hints.json, and scenario.json"
+        )
+    else:
+        _write_json(story_dir / "scenario.json", scenario)
+        _write_json(story_dir / "questions.json", questions)
+        _write_json(story_dir / "hints.json", hints)
+        if selectors:
+            _write_json(story_dir / "evidence_selectors.json", selectors)
+        if answers_src.is_file():
+            shutil.copy2(answers_src, story_dir / "answers.json")
     if config_src.is_file():
         shutil.copy2(config_src, story_dir / "scenario_config.json")
 
@@ -1028,28 +1058,34 @@ def integrate_soc_ids() -> None:
     attacker_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(backend_out / "phase-01.json", attacker_dir / "phase-01.json")
 
-    # Preserve full Nagasai IDS authorship under sources/ for audit + re-merge.
-    naga_ids = NAGASAI / "scenarios" / "SOC-IDS-001"
-    if naga_ids.is_dir():
-        dest_naga = story_dir / "sources" / "nagasai"
-        if dest_naga.exists():
-            shutil.rmtree(dest_naga)
-        shutil.copytree(naga_ids, dest_naga)
-    sim_tool = NAGASAI / "simulation" / "soc_ids_001_ai_simulator.py"
-    if sim_tool.is_file():
-        tools = story_dir / "sources" / "nagasai-simulation"
-        tools.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(sim_tool, tools / "soc_ids_001_ai_simulator.py")
-    schemas = NAGASAI / "schemas"
-    if schemas.is_dir():
-        dest_schemas = BACKEND / "schemas" / "nagasai"
-        if dest_schemas.exists():
-            shutil.rmtree(dest_schemas)
-        shutil.copytree(schemas, dest_schemas)
+    # Preserve full Nagasai IDS authorship under sources/ for audit only when not on v2.3.
+    if not preserve_v23:
+        naga_ids = NAGASAI / "scenarios" / "SOC-IDS-001"
+        if naga_ids.is_dir():
+            dest_naga = story_dir / "sources" / "nagasai"
+            if dest_naga.exists():
+                shutil.rmtree(dest_naga)
+            shutil.copytree(naga_ids, dest_naga)
+        sim_tool = NAGASAI / "simulation" / "soc_ids_001_ai_simulator.py"
+        if sim_tool.is_file():
+            tools = story_dir / "sources" / "nagasai-simulation"
+            tools.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(sim_tool, tools / "soc_ids_001_ai_simulator.py")
+        schemas = NAGASAI / "schemas"
+        if schemas.is_dir():
+            dest_schemas = BACKEND / "schemas" / "nagasai"
+            if dest_schemas.exists():
+                shutil.rmtree(dest_schemas)
+            shutil.copytree(schemas, dest_schemas)
 
+    kept_count = (
+        len(_read_json(story_dir / "questions.json"))
+        if preserve_v23
+        else len(questions)
+    )
     print(
-        f"[ok] SOC-IDS-001 integrated | questions={len(questions)} events={len(events)} "
-        "| story=Nagasai | logs=Pratiksha"
+        f"[ok] SOC-IDS-001 integrated | questions={kept_count} events={len(events)} "
+        f"| preserve_v23={preserve_v23} | logs=Pratiksha"
     )
 
 
@@ -1196,7 +1232,10 @@ def verify_integration() -> None:
     if not scenario.get("raw_phases"):
         raise SystemExit("scenario.json missing Nagasai raw_phases storyline")
 
-    _verify_nagasai_question_parity(questions)
+    if len(questions) >= 40:
+        print(f"[verify] v2.3 40-question package preserved ({len(questions)} questions)")
+    else:
+        _verify_nagasai_question_parity(questions)
     _verify_nagasai_phase_boundaries()
 
     phases = sorted(
