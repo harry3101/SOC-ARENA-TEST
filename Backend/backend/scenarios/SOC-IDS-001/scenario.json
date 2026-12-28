@@ -12,7 +12,7 @@
   "difficulty_profile": "EASY_TO_MEDIUM_ONLY",
   "attacker_profile": {
     "alias": "threat_actor_01",
-    "initial_vector": "Phishing-to-Session Hijack (sess_98f2a)"
+    "initial_vector": "Phishing-to-Session Hijack (sess_7b31c)"
   },
   "initial_state": {
     "completed_phase": 0,
@@ -28,7 +28,7 @@
       "storyline_stage": "Phishing-to-Session Hijack",
       "kill_chain_mapping": "Exploitation",
       "requires_phase_confirmed": null,
-      "question_prompt": "Inspect IdP SignInLogs, DNS queries, and OAuth AuditLogs to trace the phishing callback, impossible travel, TokenReplay, and MailboxRuleCreated forwarding rule tied to sess_98f2a.",
+      "question_prompt": "Inspect IdP SignInLogs, DNS queries, and identity audit events for m.iyer on WS-029 to trace signin-check.example.net, failed SSO attempts, AS13335, TokenReplay, and external mailbox forwarding tied to sess_7b31c.",
       "expected_verification": "<conceptual_placeholder>",
       "exit_gate": "PHASE_01_CONFIRMED"
     },
@@ -90,7 +90,7 @@
       "storyline_stage": "Phishing-to-Session Hijack",
       "kill_chain_mapping": "Exploitation",
       "requires_phase_confirmed": null,
-      "question_prompt": "Inspect IdP SignInLogs, DNS queries, and OAuth AuditLogs to trace the phishing callback, impossible travel, TokenReplay, and MailboxRuleCreated forwarding rule tied to sess_98f2a.",
+      "question_prompt": "Inspect IdP SignInLogs, DNS queries, and identity audit events for m.iyer on WS-029 to trace signin-check.example.net, failed SSO attempts, AS13335, TokenReplay, and external mailbox forwarding tied to sess_7b31c.",
       "expected_verification": "<conceptual_placeholder>",
       "exit_gate": "PHASE_01_CONFIRMED"
     },

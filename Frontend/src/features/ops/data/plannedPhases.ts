@@ -16,13 +16,13 @@ export const FALLBACK_PLANNED_PHASES: PlannedPhase[] = [
     logDelayMs: 10600,
     logPaceLabel: "1 event / 10.6s",
     summary:
-      "IdP SignInLogs, OAuth AuditLogs, and proxy logs modeling impossible travel, TokenReplay, and MailboxRuleCreated -> ForwardAll.",
+      "IdP SignInLogs, DNS queries, and identity audit events for m.iyer on WS-029 modeling signin-check.example.net, failed SSO attempts, AS13335, TokenReplay, and external mailbox forwarding.",
     objectives: [
-      "Identify the compromised corporate user account and phishing domain.",
-      "Trace the impossible-travel TokenReplay and external forwarding rule.",
+      "Identify the managed workstation (WS-029), user account (m.iyer), and suspicious domain.",
+      "Count failed SSO attempts and trace AS13335, TokenReplay, and external forwarding.",
     ],
     milestones: [
-      { time: "09:10:00", text: "Suspicious session replay tied to sess_98f2a on WS-014" },
+      { time: "19:02:34", text: "Suspicious session replay tied to sess_7b31c on WS-029" },
     ],
   },
   {

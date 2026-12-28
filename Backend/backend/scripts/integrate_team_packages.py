@@ -1025,6 +1025,42 @@ def integrate_soc_ids() -> None:
     if config_src.is_file():
         shutil.copy2(config_src, story_dir / "scenario_config.json")
 
+    # If a tracked Phase 1 make-up override exists (sources/phase1-makeup/phase-01-events.json),
+    # swap it in for PHASE-01 so deploy builds (Render/Docker) always serve the exact same
+    # Phase 1 logs as local and Supabase.
+    makeup_p1_path = story_dir / "sources" / "phase1-makeup" / "phase-01-events.json"
+    if makeup_p1_path.is_file():
+        makeup_doc = _read_json(makeup_p1_path)
+        makeup_events = (
+            makeup_doc.get("events")
+            if isinstance(makeup_doc, dict)
+            else makeup_doc
+        )
+        if isinstance(makeup_events, list) and len(makeup_events) >= 100:
+            non_p1 = [
+                ev
+                for ev in events
+                if str(ev.get("phase_id") or "").upper() != "PHASE-01"
+            ]
+            events = list(makeup_events) + non_p1
+            for seq, ev in enumerate(events, start=1):
+                ev["sequence"] = seq
+            denom = max(1, len(makeup_events) - 1)
+            phase = {
+                "id": "PHASE-01",
+                "phase_id": "PHASE-01",
+                "scenario_id": "SOC-IDS-001",
+                "name": "Phishing-to-Session Hijack",
+                "duration_seconds": 1020,
+                "events": [
+                    {**ev, "offset": round(idx / denom, 6)}
+                    for idx, ev in enumerate(makeup_events)
+                ],
+            }
+            print(
+                f"[preserve] Using tracked Phase 1 make-up logs ({len(makeup_events)} events)"
+            )
+
     manifest_src = SIM_SCENARIOS / "SOC-IDS-001" / "subphases_manifest.json"
     for out in (backend_out,):
         out.mkdir(parents=True, exist_ok=True)

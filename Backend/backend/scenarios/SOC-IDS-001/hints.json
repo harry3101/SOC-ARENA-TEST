@@ -1,35 +1,35 @@
 {
   "P01-Q001": [
-    "Filter Phase 1 authentication logs for SessionID sess_98f2a.",
-    "Check the host/hostname field on the Bengaluru sign-in event."
+    "Filter Phase 1 authentication_success logs for the initial managed SSO sign-in.",
+    "Check the hostname/host field on EVT-B1-0011 (SessionID sess_7b31c)."
   ],
   "P01-Q002": [
-    "Check the username field on the impossible-travel IdP SignInLog events.",
-    "Correlate the same username across OAuth AuditLogs in Phase 1."
+    "Look at the initial successful corporate SSO event EVT-B1-0011 on WS-029.",
+    "Return the lowercase first.last username associated with that session."
   ],
   "P01-Q003": [
-    "Filter Phase 1 dns_query events on host WS-014.",
-    "Find the domain queried by chrome.exe that resolved to 185.220.101.8."
+    "Review Phase 1 DNS query logs from WS-029 during reconnaissance (EVT-B1-0001 to EVT-B1-0010).",
+    "Identify the suspicious sign-in check domain resolved to 203.0.113.91 (no https://)."
   ],
   "P01-Q004": [
-    "Compare the UTC timestamps of the Bengaluru (AS9498) and Frankfurt (AS205100) logins for a.sharma.",
-    "Subtract the Bengaluru sign-in timestamp from the Frankfurt sign-in timestamp (also recorded as delta_seconds in the event)."
+    "Filter Phase 1 IdP telemetry for event_type authentication_failure for m.iyer.",
+    "Count how many failed SSO attempts appear before the external session EVT-B1-0015."
   ],
   "P01-Q005": [
-    "Inspect the Frankfurt, DE authentication event from 185.220.101.8.",
-    "Do not confuse it with the legitimate Bengaluru corporate ASN (AS9498)."
+    "Inspect EVT-B1-0015 and EVT-B1-0016 for the suspicious external IdP session.",
+    "Read the data.asn field (format: uppercase AS followed by digits)."
   ],
   "P01-Q006": [
-    "Filter Phase 1 api_access logs with log_source oauth_audit.",
-    "Check the action logged right after the impossible-travel sign-in."
+    "Inspect identity_audit events (EVT-B1-0017) for session sess_7b31c.",
+    "Return the exact CamelCase value from the data.action field."
   ],
   "P01-Q007": [
-    "Look for MailboxRuleCreated -> ForwardAll in Phase 1 OAuth AuditLogs.",
-    "Extract the target email address exactly as logged."
+    "Locate the mailbox_rule_created event (EVT-B1-0019) for m.iyer.",
+    "Check data.forward_to for the external forwarding email address."
   ],
   "P01-Q008": [
-    "Use the SessionID shared across both Bengaluru and Frankfurt sign-ins.",
-    "Join the SessionID and attacker ASN with an underscore inside FLAG{...}."
+    "Correlate the suspicious session_id and source asn from EVT-B1-0015 / EVT-B1-0016.",
+    "Combine them in exact format: FLAG{<session_id>_<ASN>}."
   ],
   "P02-Q001": [
     "Filter Phase 2 web_access logs with log_source edge_http.",

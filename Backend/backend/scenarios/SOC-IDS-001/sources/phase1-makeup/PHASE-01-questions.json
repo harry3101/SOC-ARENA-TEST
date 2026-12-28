@@ -1,0 +1,74 @@
+[
+  {
+    "question_id": "Q001",
+    "prompt": "Which workstation hostname was used for the initial successful corporate SSO sign-in? (Format: UPPERCASE-WITH-HYPHENS)",
+    "description": "Correlate the successful IdP sign-in with the managed endpoint in Phase 1 telemetry.",
+    "answer_type": "string",
+    "difficulty": "Easy",
+    "points": 2,
+    "format_hint": "UPPERCASE-WITH-HYPHENS (e.g., WS-001)"
+  },
+  {
+    "question_id": "Q002",
+    "prompt": "Which username owned the initial successful corporate SSO session? (Format: lowercase first.last)",
+    "description": "Read the username associated with the initial successful sign-in.",
+    "answer_type": "string",
+    "difficulty": "Easy",
+    "points": 2,
+    "format_hint": "lowercase username (first.last)"
+  },
+  {
+    "question_id": "Q003",
+    "prompt": "What suspicious domain was queried by the workstation during reconnaissance? (Format: lowercase domain name)",
+    "description": "Use DNS telemetry to identify the domain associated with the suspicious sign-in page.",
+    "answer_type": "string",
+    "difficulty": "Easy",
+    "points": 2,
+    "format_hint": "lowercase domain name (no https://)"
+  },
+  {
+    "question_id": "Q004",
+    "prompt": "How many failed SSO attempts for the affected user are recorded before the suspicious external session? (Format: digits only)",
+    "description": "Count the matching IdP authentication failure events in Phase 1.",
+    "answer_type": "integer",
+    "difficulty": "Medium",
+    "points": 3,
+    "format_hint": "digits only (no units or spaces)"
+  },
+  {
+    "question_id": "Q005",
+    "prompt": "Which ASN is associated with the suspicious external IdP session? (Format: uppercase AS followed by digits)",
+    "description": "Inspect the IdP session telemetry and return the source network ASN.",
+    "answer_type": "string",
+    "difficulty": "Medium",
+    "points": 3,
+    "format_hint": "UPPERCASE AS followed by digits"
+  },
+  {
+    "question_id": "Q006",
+    "prompt": "What exact identity-provider action describes the reuse of an existing token from a new network? (Format: CamelCase)",
+    "description": "Inspect the identity audit event that records the token reuse detection.",
+    "answer_type": "string",
+    "difficulty": "Medium",
+    "points": 3,
+    "format_hint": "exact CamelCase action name (no spaces)"
+  },
+  {
+    "question_id": "Q007",
+    "prompt": "Which external email address received the newly created forwarding rule? (Format: lowercase email address)",
+    "description": "Inspect the mailbox rule event and return its external forwarding destination.",
+    "answer_type": "string",
+    "difficulty": "Hard",
+    "points": 4,
+    "format_hint": "lowercase email address"
+  },
+  {
+    "question_id": "Q008",
+    "prompt": "What Phase 1 verification flag is formed from the suspicious session ID and its source ASN? (Format: FLAG{session_id_ASN})",
+    "description": "Correlate the session identifier with the source ASN recorded for the suspicious external session.",
+    "answer_type": "string",
+    "difficulty": "Hard",
+    "points": 5,
+    "format_hint": "FLAG{<session_id>_<asn>}"
+  }
+]

@@ -25,98 +25,98 @@
     {
       "question_id": "P01-Q001",
       "phase_id": "PHASE-01",
-      "expected_answer": "WS-014",
+      "expected_answer": "WS-029",
       "accepted_variants": [],
       "answer_field": "host",
-      "event_id": "EVT-1175",
+      "event_id": "EVT-B1-0011",
       "points": 2,
       "difficulty": "Easy",
       "format_hint": "UPPERCASE-WITH-HYPHENS (e.g., WS-001)",
-      "case_sensitive": true
+      "case_sensitive": false
     },
     {
       "question_id": "P01-Q002",
       "phase_id": "PHASE-01",
-      "expected_answer": "a.sharma",
+      "expected_answer": "m.iyer",
       "accepted_variants": [],
       "answer_field": "username",
-      "event_id": "EVT-1175",
+      "event_id": "EVT-B1-0011",
       "points": 2,
       "difficulty": "Easy",
       "format_hint": "lowercase username (first.last)",
-      "case_sensitive": true
+      "case_sensitive": false
     },
     {
       "question_id": "P01-Q003",
       "phase_id": "PHASE-01",
-      "expected_answer": "login-verify-portal.example.org",
+      "expected_answer": "signin-check.example.net",
       "accepted_variants": [],
-      "answer_field": "query_name",
-      "event_id": "EVT-1157",
+      "answer_field": "query",
+      "event_id": "EVT-B1-0003",
       "points": 2,
       "difficulty": "Easy",
       "format_hint": "lowercase domain name (no https://)",
-      "case_sensitive": true
+      "case_sensitive": false
     },
     {
       "question_id": "P01-Q004",
       "phase_id": "PHASE-01",
-      "expected_answer": "163",
+      "expected_answer": "2",
       "accepted_variants": [],
-      "answer_field": "delta_seconds",
-      "event_id": "EVT-1192",
+      "answer_field": "failure_count",
+      "event_id": "EVT-B1-0012",
       "points": 3,
       "difficulty": "Medium",
       "format_hint": "digits only (no units or spaces)",
-      "case_sensitive": true
+      "case_sensitive": false
     },
     {
       "question_id": "P01-Q005",
       "phase_id": "PHASE-01",
-      "expected_answer": "AS205100",
+      "expected_answer": "AS13335",
       "accepted_variants": [],
       "answer_field": "asn",
-      "event_id": "EVT-1192",
+      "event_id": "EVT-B1-0015",
       "points": 3,
       "difficulty": "Medium",
       "format_hint": "UPPERCASE AS followed by digits",
-      "case_sensitive": true
+      "case_sensitive": false
     },
     {
       "question_id": "P01-Q006",
       "phase_id": "PHASE-01",
       "expected_answer": "TokenReplay",
       "accepted_variants": [],
-      "answer_field": "action_name",
-      "event_id": "EVT-1193",
+      "answer_field": "action",
+      "event_id": "EVT-B1-0017",
       "points": 3,
       "difficulty": "Medium",
       "format_hint": "exact CamelCase action name (no spaces)",
-      "case_sensitive": true
+      "case_sensitive": false
     },
     {
       "question_id": "P01-Q007",
       "phase_id": "PHASE-01",
-      "expected_answer": "external-archive@maildrop.example.org",
+      "expected_answer": "secure-archive@dropbox-mail.example.net",
       "accepted_variants": [],
-      "answer_field": "forward_target",
-      "event_id": "EVT-1197",
+      "answer_field": "forward_to",
+      "event_id": "EVT-B1-0019",
       "points": 4,
       "difficulty": "Hard",
       "format_hint": "lowercase email address",
-      "case_sensitive": true
+      "case_sensitive": false
     },
     {
       "question_id": "P01-Q008",
       "phase_id": "PHASE-01",
-      "expected_answer": "FLAG{sess_98f2a_AS205100}",
+      "expected_answer": "FLAG{sess_7b31c_AS13335}",
       "accepted_variants": [],
-      "answer_field": "answer",
-      "event_id": "EVT-1192",
+      "answer_field": "flag",
+      "event_id": "EVT-B1-0015",
       "points": 5,
       "difficulty": "Hard",
       "format_hint": "FLAG{<session_id>_<asn>}",
-      "case_sensitive": true
+      "case_sensitive": false
     },
     {
       "question_id": "P02-Q001",
