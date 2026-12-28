@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, CheckCircle2, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { Award, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
 
 import { ConsoleBackdrop } from "@/components/layout/ConsoleBackdrop";
 
@@ -134,22 +134,8 @@ export function FinishPage() {
           </p>
         </div>
 
-        {/* Certificate Notice Card */}
-        <div className="mt-5 rounded-2xl border border-soc-emerald/25 bg-soc-bg/65 px-5 py-4 text-center">
-          <span className="mx-auto grid h-9 w-9 place-items-center rounded-xl border border-soc-emerald/35 bg-soc-emerald/10 text-soc-emerald">
-            <Mail className="h-4 w-4" />
-          </span>
-          <p className="mt-2.5 text-sm font-semibold text-white sm:text-base">
-            Your certificate will be sent in 24 hours.
-          </p>
-          <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-soc-muted">
-            Certificates and official results will be delivered to your
-            registered email address.
-          </p>
-        </div>
-
         {/* Closed Status Footer */}
-        <div className="soc-inset mt-5 flex flex-wrap items-center justify-center gap-2.5 px-4 py-3 font-mono text-[11px] tracking-[0.1em] text-soc-text">
+        <div className="soc-inset mt-6 flex flex-wrap items-center justify-center gap-2.5 px-4 py-3 font-mono text-[11px] tracking-[0.1em] text-soc-text">
           <ShieldCheck className="h-4 w-4 text-soc-emerald" />
           LOGIN &amp; ARENA ACCESS CLOSED · THANK YOU FOR PARTICIPATING
         </div>
