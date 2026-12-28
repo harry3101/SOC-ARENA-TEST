@@ -45,17 +45,15 @@ def _enforce_welcome_gate() -> None:
 
 @router.post("/auth/register")
 def register(request: RegisterRequest) -> dict:
-    _enforce_welcome_gate()
     raise HTTPException(
-        status_code=403,
-        detail="Public registration is closed. Only invited participants can sign in.",
+        status_code=410,
+        detail="This hackathon has ended. Registration, login, and arena access are closed.",
     )
 
 
 @router.post("/auth/login")
 def login(request: LoginRequest) -> dict:
-    _enforce_welcome_gate()
-    try:
-        return login_account(login=request.login, password=request.password)
-    except ValueError as error:
-        raise HTTPException(status_code=401, detail=str(error)) from error
+    raise HTTPException(
+        status_code=410,
+        detail="This hackathon has ended. Login and arena access are now closed.",
+    )

@@ -7,7 +7,7 @@ import {
 
 import { OpsGate } from "@/app/OpsGate";
 import { ParticipantLayout } from "@/components/layout/ParticipantLayout";
-import { NotFoundPage } from "@/pages/NotFoundPage";
+import { FinishPage } from "@/features/auth/components/FinishPage";
 
 const ArenaPage = lazy(() =>
   import("@/pages/ArenaPage").then((module) => ({
@@ -69,11 +69,7 @@ const router = createBrowserRouter([
   },
   {
     path: "*",
-    element: (
-      <div className="grid min-h-screen place-items-center p-4">
-        <NotFoundPage />
-      </div>
-    ),
+    element: <FinishPage />,
   },
 ]);
 
