@@ -7,15 +7,35 @@ import { FinishPage } from "@/features/auth/components/FinishPage";
 import { LoginScreen } from "@/features/auth/components/LoginScreen";
 import { WelcomePage } from "@/features/auth/components/WelcomePage";
 
+function readTokenEpoch(token: string | null): number {
+  if (!token) return 0;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return 0;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(window.atob(padded)) as { epoch?: unknown };
+    return typeof payload.epoch === "number" && Number.isFinite(payload.epoch)
+      ? Math.floor(payload.epoch)
+      : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function AuthGate({ children }: { children: ReactNode }) {
   const { isAuthenticated, logout } = useAuth();
-  const { welcomeGateActive, finishGateActive } = useOps();
+  const { state, welcomeGateActive, finishGateActive } = useOps();
+  const requiredEpoch = state.sessionEpoch ?? 2;
+  const token = getAccessToken();
+  const tokenInvalidated =
+    isAuthenticated && (!token || readTokenEpoch(token) < requiredEpoch);
 
   useEffect(() => {
-    if (isAuthenticated && !getAccessToken()) {
+    if (tokenInvalidated) {
       logout();
     }
-  }, [isAuthenticated, logout]);
+  }, [logout, tokenInvalidated]);
 
   // Event-ended screen takes highest priority across all participant sessions.
   if (finishGateActive) {
@@ -28,7 +48,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return <WelcomePage />;
   }
 
-  if (!isAuthenticated || !getAccessToken()) {
+  if (!isAuthenticated || !token || tokenInvalidated) {
     return <LoginScreen />;
   }
 

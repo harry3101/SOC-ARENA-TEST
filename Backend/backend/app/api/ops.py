@@ -13,6 +13,7 @@ from app.services.finish_report_service import (
 )
 from app.services.ops_service import (
     apply_phase_action,
+    force_logout_all,
     get_ops_state,
     put_ops_state,
     reset_ops_state,
@@ -142,6 +143,12 @@ async def phase_ops(request: OpsPhaseRequest) -> dict[str, Any]:
         )
     except KeyError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.post("/ops/logout-all")
+async def logout_all_ops(request: OpsResetRequest) -> dict[str, Any]:
+    _ensure_scenario(request.scenario_id)
+    return await force_logout_all(request.scenario_id)
 
 
 @router.post("/ops/reset")

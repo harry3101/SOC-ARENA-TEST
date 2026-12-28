@@ -64,6 +64,8 @@ export interface OpsState {
   lockedPhase: number | null;
   welcomeGate: WelcomeGateState;
   finishGate: FinishGateState;
+  /** Monotonic epoch; bumping forces all open participant browsers to log out. */
+  sessionEpoch: number;
   phases: Record<number, PhaseRuntime>;
   participantOverrides: Record<string, ParticipantOverride>;
 }

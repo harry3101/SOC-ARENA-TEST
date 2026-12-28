@@ -132,6 +132,7 @@ function createDefaultState(): OpsState {
     lockedPhase: null,
     welcomeGate: createDefaultWelcomeGate(),
     finishGate: createDefaultFinishGate(),
+    sessionEpoch: 2,
     phases: createDefaultPhases(),
     participantOverrides: {},
   };
@@ -240,6 +241,11 @@ function normalizeState(payload: unknown): OpsState {
     finishGate: normalizeFinishGate(
       payload.finishGate ?? payload.finish_gate,
     ),
+    sessionEpoch:
+      typeof payload.sessionEpoch === "number" &&
+      Number.isFinite(payload.sessionEpoch)
+        ? Math.max(2, Math.floor(payload.sessionEpoch))
+        : 2,
     phases,
     participantOverrides: overrides,
   };

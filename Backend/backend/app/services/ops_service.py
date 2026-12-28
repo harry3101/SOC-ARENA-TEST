@@ -118,6 +118,7 @@ def _default_state(now: int | None = None) -> dict[str, Any]:
         "lockedPhase": None,
         "welcomeGate": _default_welcome_gate(),
         "finishGate": _default_finish_gate(),
+        "sessionEpoch": 2,
         "phases": _default_phases(stamp),
         "participantOverrides": {},
     }
@@ -244,6 +245,12 @@ def _normalize_loaded(payload: dict[str, Any] | None) -> dict[str, Any]:
         payload.get("globalLocked", payload.get("global_lock", False))
     )
 
+    raw_epoch = payload.get("sessionEpoch", payload.get("session_epoch", 2))
+    try:
+        session_epoch_value = max(2, int(raw_epoch or 2))
+    except (TypeError, ValueError):
+        session_epoch_value = 2
+
     return {
         "version": 1,
         "revision": revision_value,
@@ -257,6 +264,7 @@ def _normalize_loaded(payload: dict[str, Any] | None) -> dict[str, Any]:
         "finishGate": _normalize_finish_gate(
             payload.get("finishGate") or payload.get("finish_gate")
         ),
+        "sessionEpoch": session_epoch_value,
         "phases": phases,
         "participantOverrides": overrides,
     }
@@ -510,6 +518,24 @@ def welcome_gate_status(scenario_id: str = DEFAULT_SCENARIO_ID) -> dict[str, Any
 
 def is_welcome_gate_active(scenario_id: str = DEFAULT_SCENARIO_ID) -> bool:
     return bool(welcome_gate_status(scenario_id)["active"])
+
+
+async def force_logout_all(scenario_id: str) -> dict[str, Any]:
+    """Bump sessionEpoch so every open participant browser logs out immediately."""
+
+    def updater(current: dict[str, Any]) -> dict[str, Any]:
+        current_epoch = max(2, int(current.get("sessionEpoch") or 2))
+        return {
+            **current,
+            "sessionEpoch": current_epoch + 1,
+        }
+
+    return await _commit(
+        scenario_id,
+        updater,
+        action="ops.logout_all",
+        detail={},
+    )
 
 
 def is_finish_gate_active(scenario_id: str = DEFAULT_SCENARIO_ID) -> bool:

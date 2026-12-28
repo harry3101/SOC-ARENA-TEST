@@ -54,6 +54,18 @@ def load_login_allowlist() -> tuple[bool, set[str]]:
 USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{2,31}$")
 TOKEN_TTL_SECONDS = 24 * 60 * 60
 PBKDF2_ROUNDS = 120_000
+# Bump to invalidate all previously issued browser JWT sessions immediately.
+MIN_TOKEN_EPOCH = 2
+
+
+def current_session_epoch() -> int:
+    try:
+        from app.services.ops_service import get_ops_state
+
+        raw = int(get_ops_state().get("sessionEpoch") or MIN_TOKEN_EPOCH)
+        return max(MIN_TOKEN_EPOCH, raw)
+    except Exception:
+        return MIN_TOKEN_EPOCH
 
 _accounts: dict[str, dict[str, Any]] = {}
 _email_index: dict[str, str] = {}
@@ -106,6 +118,7 @@ def issue_token(account: dict[str, Any]) -> tuple[str, str]:
                 "username": account["username"],
                 "email": account["email"],
                 "participant_id": account["participant_id"],
+                "epoch": current_session_epoch(),
                 "exp": expires_at,
             }
         ).encode("utf-8")
@@ -132,6 +145,8 @@ def decode_token(token: str) -> dict[str, Any] | None:
     except (ValueError, json.JSONDecodeError):
         return None
     if int(data.get("exp") or 0) <= int(time.time()):
+        return None
+    if int(data.get("epoch") or 0) < current_session_epoch():
         return None
     return data
 
